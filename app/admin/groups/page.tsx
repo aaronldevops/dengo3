@@ -6,38 +6,115 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Plus, Trash2, UserPlus, UsersRound } from "lucide-react";
 
-interface GroupMember { id: string; user: { id: string; name: string; email: string }; role: string }
-interface Group { id: string; name: string; description: string | null; leader: { name: string } | null; members: GroupMember[] }
+interface GroupMember {
+  id: string;
+  role: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    englishNickname: string | null;
+    missionRegistrations: { missionId: string; profession: string | null }[];
+  };
+}
+
+interface Leader {
+  id: string;
+  name: string;
+  englishNickname: string | null;
+  missionRegistrations: { missionId: string; profession: string | null }[];
+}
+
+interface Group {
+  id: string;
+  name: string;
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  leader: Leader | null;
+  mission: { id: string; name: string } | null;
+  members: GroupMember[];
+}
+
 interface Volunteer { id: string; name: string; email: string }
+interface Mission { id: string; name: string; isActive: boolean; createdAt: string }
+
+function personLabel(
+  u: { name: string; englishNickname: string | null; missionRegistrations: { missionId: string; profession: string | null }[] },
+  missionId: string | undefined
+) {
+  const base = u.englishNickname ? `${u.englishNickname}(${u.name})` : u.name;
+  const profession = missionId
+    ? u.missionRegistrations.find(r => r.missionId === missionId)?.profession
+    : null;
+  return profession ? `${base}・${profession}` : base;
+}
+
+function memberLabel(m: GroupMember, missionId: string | undefined) {
+  const base = personLabel(m.user, missionId);
+  const job = m.role && m.role !== "Member" ? m.role : "";
+  return job ? `${base}・${job}` : base;
+}
+
+function totalCount(g: Group) {
+  const leaderExtra = g.leader && !g.members.some(m => m.user.id === g.leader!.id) ? 1 : 0;
+  return g.members.length + leaderExtra;
+}
+
+const fmtShort = (d: string) => new Date(d).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" });
 
 export default function AdminGroupsPage() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
+  const [missions, setMissions] = useState<Mission[]>([]);
+  const [selectedMission, setSelectedMission] = useState("");
+  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  const [listDateTab, setListDateTab] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [addMemberTo, setAddMemberTo] = useState<Group | null>(null);
-  const [newGroup, setNewGroup] = useState({ name: "", description: "", leaderId: "" });
-  const [memberForm, setMemberForm] = useState({ userId: "", role: "Member" });
+  const [newGroup, setNewGroup] = useState({ name: "", description: "", leaderId: "", missionId: "", startDate: "", endDate: "" });
+  const [memberForm, setMemberForm] = useState({ userId: "", role: "" });
 
   const load = useCallback(async () => {
-    const [g, v] = await Promise.all([
+    const [g, v, m] = await Promise.all([
       fetch("/api/groups").then(r => r.json()),
       fetch("/api/volunteers?status=APPROVED").then(r => r.json()),
+      fetch("/api/missions").then(r => r.json()),
     ]);
     setGroups(g);
     setVolunteers(v);
+    setMissions(m);
+    // 預設選擇最新建立的活動
+    setSelectedMission(prev => {
+      if (prev) return prev;
+      const newest = [...m].sort((a: Mission, b: Mission) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+      return newest?.id ?? "";
+    });
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
   async function addGroup(e: React.FormEvent) {
     e.preventDefault();
-    await fetch("/api/groups", {
+    const res = await fetch("/api/groups", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newGroup.name, description: newGroup.description || null, leaderId: newGroup.leaderId || null }),
+      body: JSON.stringify({
+        name: newGroup.name,
+        description: newGroup.description || null,
+        leaderId: newGroup.leaderId || null,
+        missionId: newGroup.missionId,
+        startDate: newGroup.startDate || null,
+        endDate: newGroup.endDate || null,
+      }),
     });
+    if (!res.ok) {
+      const d = await res.json().catch(() => null);
+      alert(d?.error || "新增失敗");
+      return;
+    }
     setShowAdd(false);
-    setNewGroup({ name: "", description: "", leaderId: "" });
+    setNewGroup({ name: "", description: "", leaderId: "", missionId: "", startDate: "", endDate: "" });
     load();
   }
 
@@ -57,7 +134,7 @@ export default function AdminGroupsPage() {
     });
     if (!res.ok) { const d = await res.json(); alert(d.error); return; }
     setAddMemberTo(null);
-    setMemberForm({ userId: "", role: "Member" });
+    setMemberForm({ userId: "", role: "" });
     load();
   }
 
@@ -66,59 +143,188 @@ export default function AdminGroupsPage() {
     load();
   }
 
+  const filteredGroups = groups.filter(g => g.mission?.id === selectedMission);
+
+  // 清單模式：以分組起日分頁
+  const startDates = [...new Set(filteredGroups.map(g => g.startDate ? g.startDate.slice(0, 10) : "未設定"))].sort();
+  const activeDateTab = listDateTab && startDates.includes(listDateTab) ? listDateTab : startDates[0] ?? "";
+  const listGroups = filteredGroups.filter(g => (g.startDate ? g.startDate.slice(0, 10) : "未設定") === activeDateTab);
+
+  function membersWithLeader(g: Group) {
+    const parts: string[] = [];
+    if (g.leader) parts.push(`${personLabel(g.leader, g.mission?.id)}(組長)`);
+    for (const m of g.members) {
+      if (g.leader && m.user.id === g.leader.id) continue;
+      parts.push(memberLabel(m, g.mission?.id));
+    }
+    return parts.join(", ") || "—";
+  }
+
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <UsersRound className="w-6 h-6 text-blue-600" />
-          <h1 className="text-2xl font-bold text-gray-900">分組管理</h1>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <UsersRound className="w-6 h-6 text-brand" />
+            <h1 className="text-2xl font-bold text-gray-900">分組管理</h1>
+          </div>
+          <select
+            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+            value={selectedMission}
+            onChange={e => setSelectedMission(e.target.value)}
+          >
+            <option value="">請選擇活動</option>
+            {missions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
         </div>
-        <Button onClick={() => setShowAdd(true)}><Plus className="w-4 h-4" /> 新增分組</Button>
+        {selectedMission && (
+          <Button onClick={() => { setNewGroup(p => ({ ...p, missionId: selectedMission })); setShowAdd(true); }}>
+            <Plus className="w-4 h-4" /> 新增分組
+          </Button>
+        )}
       </div>
 
-      {groups.length === 0 && <p className="text-center text-gray-400 py-16">尚未建立分組</p>}
+      {!selectedMission && (
+        <p className="text-center text-gray-400 py-20">請先在上方選擇活動，再管理對應的分組</p>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {groups.map(g => (
-          <Card key={g.id}>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>{g.name}</CardTitle>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => { setAddMemberTo(g); setMemberForm({ userId: "", role: "Member" }); }}>
-                    <UserPlus className="w-3.5 h-3.5" /> 加入
-                  </Button>
-                  <button onClick={() => deleteGroup(g.id)} className="p-1.5 text-gray-300 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
+      {selectedMission && (
+        <div className="flex gap-1 border-b border-gray-200 mb-6">
+          {[{ k: "cards" as const, l: "卡片模式" }, { k: "list" as const, l: "清單" }].map(t => (
+            <button
+              key={t.k}
+              type="button"
+              onClick={() => setViewMode(t.k)}
+              className="px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors"
+              style={viewMode === t.k
+                ? { borderBottomColor: '#C0A163', color: '#A8894E' }
+                : { borderBottomColor: 'transparent', color: '#6b7280' }}
+            >
+              {t.l}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {selectedMission && filteredGroups.length === 0 && (
+        <p className="text-center text-gray-400 py-16">此活動尚未建立分組</p>
+      )}
+
+      {selectedMission && viewMode === "cards" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredGroups.map(g => (
+            <Card key={g.id}>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="font-bold">{g.name}</CardTitle>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => { setAddMemberTo(g); setMemberForm({ userId: "", role: "" }); }}>
+                      <UserPlus className="w-3.5 h-3.5" /> 加入
+                    </Button>
+                    <button onClick={() => deleteGroup(g.id)} className="p-1.5 text-gray-300 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
+                  </div>
                 </div>
-              </div>
-              {g.description && <p className="text-sm text-gray-500 mt-1">{g.description}</p>}
-              {g.leader && <p className="text-xs text-gray-400">組長：{g.leader.name}</p>}
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs font-medium text-gray-500 mb-2">{g.members.length} 位成員</p>
-              {g.members.length === 0 ? <p className="text-sm text-gray-400">暫無成員</p> : (
-                <ul className="space-y-1.5">
-                  {g.members.map(m => (
-                    <li key={m.id} className="flex items-center justify-between text-sm bg-gray-50 rounded-lg px-3 py-1.5">
-                      <div>
-                        <span className="text-gray-700">{m.user.name}</span>
-                        {m.role !== "Member" && <span className="text-xs text-blue-600 ml-1.5">({m.role})</span>}
-                      </div>
-                      <button onClick={() => removeMember(m.id)} className="text-gray-300 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                {g.startDate && g.endDate && (
+                  <p className="text-xs font-bold text-gray-700 mt-1">{fmtShort(g.startDate)} ～ {fmtShort(g.endDate)}</p>
+                )}
+                {g.description && <p className="text-sm text-gray-500 mt-1">{g.description}</p>}
+                <p className="text-xs text-gray-400 mt-1">成員 {totalCount(g)} 位</p>
+              </CardHeader>
+              <CardContent>
+                {g.leader && (
+                  <p className="text-sm font-bold text-gray-800 mb-2">組長：{personLabel(g.leader, g.mission?.id)}</p>
+                )}
+                {g.members.length === 0 ? <p className="text-sm text-gray-400">暫無成員</p> : (
+                  <ul className="space-y-1.5">
+                    {g.members.map(m => (
+                      <li key={m.id} className="flex items-center justify-between text-sm bg-gray-50 rounded-lg px-3 py-1.5">
+                        <span className="font-bold text-gray-800">{memberLabel(m, g.mission?.id)}</span>
+                        <button onClick={() => removeMember(m.id)} className="text-gray-300 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {selectedMission && viewMode === "list" && filteredGroups.length > 0 && (
+        <>
+          <div className="flex gap-1 flex-wrap relative z-10" style={{ marginBottom: '-1px' }}>
+            {startDates.map(d => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setListDateTab(d)}
+                className="px-4 py-2 text-sm font-medium rounded-t-lg border border-b-0 transition-colors"
+                style={activeDateTab === d
+                  ? { backgroundColor: '#FAF5EC', borderColor: '#C0A163', color: '#A8894E' }
+                  : { backgroundColor: 'white', borderColor: '#e5e7eb', color: '#6b7280' }}
+              >
+                {d === "未設定" ? d : fmtShort(d)}
+              </button>
+            ))}
+          </div>
+          <div className="bg-white rounded-b-xl rounded-tr-xl overflow-hidden" style={{ border: '1px solid #C0A163' }}>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50">
+                  <th className="text-left py-2 px-3 font-bold text-gray-500">組別</th>
+                  <th className="text-left py-2 px-3 font-bold text-gray-500">起訖日</th>
+                  <th className="text-left py-2 px-3 font-bold text-gray-500">人數</th>
+                  <th className="text-left py-2 px-3 font-bold text-gray-500">成員</th>
+                  <th className="text-left py-2 px-3 font-bold text-gray-500"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {listGroups.map(g => (
+                  <tr key={g.id} className="border-b border-gray-50">
+                    <td className="py-2 px-3 font-bold text-gray-900">{g.name}</td>
+                    <td className="py-2 px-3 font-bold text-gray-700">
+                      {g.startDate && g.endDate ? `${fmtShort(g.startDate)} ～ ${fmtShort(g.endDate)}` : "—"}
+                    </td>
+                    <td className="py-2 px-3 font-bold text-gray-700">{totalCount(g)}</td>
+                    <td className="py-2 px-3 font-bold text-gray-700">{membersWithLeader(g)}</td>
+                    <td className="py-2 px-3">
+                      <button onClick={() => deleteGroup(g.id)} className="text-gray-300 hover:text-red-500 p-1"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       <Modal open={showAdd} onClose={() => setShowAdd(false)} title="新增分組">
         <form onSubmit={addGroup} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">分組名稱 *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">活動 <span className="text-red-500">*</span></label>
+            <select
+              className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+              value={newGroup.missionId}
+              onChange={e => setNewGroup(p => ({ ...p, missionId: e.target.value }))}
+              required
+            >
+              <option value="">請選擇活動</option>
+              {missions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">分組名稱 <span className="text-red-500">*</span></label>
             <Input value={newGroup.name} onChange={e => setNewGroup(p => ({ ...p, name: e.target.value }))} required />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">開始日期</label>
+              <Input type="date" value={newGroup.startDate} onChange={e => setNewGroup(p => ({ ...p, startDate: e.target.value }))} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">結束日期</label>
+              <Input type="date" value={newGroup.endDate} onChange={e => setNewGroup(p => ({ ...p, endDate: e.target.value }))} />
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">說明</label>
@@ -151,8 +357,8 @@ export default function AdminGroupsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">角色</label>
-              <Input value={memberForm.role} onChange={e => setMemberForm(p => ({ ...p, role: e.target.value }))} placeholder="Member / Leader..." />
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">預計工作</label>
+              <Input value={memberForm.role} onChange={e => setMemberForm(p => ({ ...p, role: e.target.value }))} placeholder="牙助/醫師助理" />
             </div>
             <div className="flex gap-3 justify-end">
               <Button type="button" variant="outline" onClick={() => setAddMemberTo(null)}>取消</Button>

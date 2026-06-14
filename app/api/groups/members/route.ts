@@ -15,7 +15,7 @@ export async function POST(req: Request) {
 
   const { groupId, userId, role } = await req.json();
   const member = await prisma.groupMember.create({
-    data: { groupId, userId, role: role || "Member" },
+    data: { groupId, userId, role: role || "" },
     include: { user: { select: { name: true, email: true } } },
   });
   return NextResponse.json(member, { status: 201 });

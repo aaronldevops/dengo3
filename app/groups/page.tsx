@@ -17,10 +17,10 @@ export default async function PublicGroupsPage() {
       <header className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">志</div>
-            <span className="text-lg font-semibold text-gray-900">志工管理系統</span>
+            <img src="/dengo.png" alt="Logo" className="h-9 w-auto" />
+            <span className="text-lg font-semibold text-gray-900">Dengo volunteers</span>
           </Link>
-          <Link href="/login" className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">登入</Link>
+          <Link href="/login" className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-brand transition-colors">登入</Link>
         </div>
       </header>
       <div className="max-w-6xl mx-auto px-4 py-10">

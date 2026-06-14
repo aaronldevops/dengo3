@@ -6,7 +6,7 @@ import "./globals.css";
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
-  title: "志工管理系統",
+  title: "Dengo volunteers",
   description: "Volunteer Management System",
 };
 

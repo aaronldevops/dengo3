@@ -9,11 +9,15 @@ async function requireAdmin() {
   return session;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
+  const { searchParams } = new URL(req.url);
+  const missionId = searchParams.get("missionId");
+
   const pickups = await prisma.airportPickup.findMany({
+    where: missionId ? { user: { missionRegistrations: { some: { missionId } } } } : {},
     include: {
       user: { select: { id: true, name: true, phone: true, email: true } },
       flightInfo: true,

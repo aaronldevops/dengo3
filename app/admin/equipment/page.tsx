@@ -89,7 +89,7 @@ export default function EquipmentPage() {
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Package className="w-6 h-6 text-blue-600" />
+          <Package className="w-6 h-6 text-brand" />
           <h1 className="text-2xl font-bold text-gray-900">器材設備管理</h1>
         </div>
         <Button onClick={() => setShowAdd(true)}><Plus className="w-4 h-4" /> 新增器材</Button>
@@ -116,7 +116,7 @@ export default function EquipmentPage() {
                       {item.assigns.length > 0 && (
                         <div className="flex flex-wrap gap-2 mt-2">
                           {item.assigns.map(a => (
-                            <span key={a.id} className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-xs rounded-full px-2.5 py-1">
+                            <span key={a.id} className="inline-flex items-center gap-1.5 bg-brand-light text-brand-dark text-xs rounded-full px-2.5 py-1">
                               {a.user.name}
                               <button onClick={() => returnItem(a.id)} className="hover:text-blue-900 ml-0.5">✕</button>
                             </span>

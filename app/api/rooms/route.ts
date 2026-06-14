@@ -15,8 +15,9 @@ export async function GET() {
 
   const rooms = await prisma.room.findMany({
     include: {
+      hotel: { select: { id: true, name: true, missionId: true } },
       assignments: {
-        include: { user: { select: { id: true, name: true, email: true } } },
+        include: { user: { select: { id: true, name: true, email: true, passportName: true } } },
       },
     },
     orderBy: { roomNumber: "asc" },
@@ -29,7 +30,18 @@ export async function POST(req: Request) {
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json();
-  const room = await prisma.room.create({ data: body });
+  const room = await prisma.room.create({
+    data: {
+      roomNumber: body.roomNumber || null,
+      hotelId: body.hotelId || null,
+      capacity: body.capacity ?? 2,
+      type: body.type || "One double bed",
+      checkIn: body.checkIn ? new Date(body.checkIn) : null,
+      checkOut: body.checkOut ? new Date(body.checkOut) : null,
+      notes: body.notes || null,
+      missionId: body.missionId || null,
+    },
+  });
   return NextResponse.json(room, { status: 201 });
 }
 

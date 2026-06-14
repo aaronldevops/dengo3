@@ -10,16 +10,17 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const type = searchParams.get("type") || "volunteers";
+  const missionId = searchParams.get("missionId") || undefined;
 
   switch (type) {
     case "volunteers":
-      return NextResponse.json(await getVolunteerStats());
+      return NextResponse.json(await getVolunteerStats(missionId));
     case "rooms":
-      return NextResponse.json(await getRoomOccupancy());
+      return NextResponse.json(await getRoomOccupancy(missionId));
     case "equipment":
       return NextResponse.json(await getEquipmentUsage());
     case "pickups":
-      return NextResponse.json(await getPickupSchedule());
+      return NextResponse.json(await getPickupSchedule(missionId));
     default:
       return NextResponse.json({ error: "Unknown report type" }, { status: 400 });
   }

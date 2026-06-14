@@ -1,15 +1,22 @@
 import { prisma } from "@/lib/db";
 
-export async function getVolunteerStats() {
+// 依活動篩選：志工須在該活動有報名記錄
+function userMissionFilter(missionId?: string) {
+  return missionId ? { missionRegistrations: { some: { missionId } } } : {};
+}
+
+export async function getVolunteerStats(missionId?: string) {
+  const base = { role: "VOLUNTEER" as const, ...userMissionFilter(missionId) };
   const [total, approved, pending, rejected] = await Promise.all([
-    prisma.user.count({ where: { role: "VOLUNTEER" } }),
-    prisma.user.count({ where: { role: "VOLUNTEER", status: "APPROVED" } }),
-    prisma.user.count({ where: { role: "VOLUNTEER", status: "PENDING" } }),
-    prisma.user.count({ where: { role: "VOLUNTEER", status: "REJECTED" } }),
+    prisma.user.count({ where: base }),
+    prisma.user.count({ where: { ...base, status: "APPROVED" } }),
+    prisma.user.count({ where: { ...base, status: "PENDING" } }),
+    prisma.user.count({ where: { ...base, status: { in: ["CANCELLED", "REJECTED"] } } }),
   ]);
 
   const passports = await prisma.passportInfo.groupBy({
     by: ["nationality"],
+    where: missionId ? { user: userMissionFilter(missionId) } : {},
     _count: true,
     orderBy: { _count: { nationality: "desc" } },
   });
@@ -19,18 +26,22 @@ export async function getVolunteerStats() {
     approved,
     pending,
     rejected,
-    byNationality: passports.map((p) => ({ nationality: p.nationality, count: p._count })),
+    byNationality: passports.map((p) => ({ nationality: p.nationality ?? "未填", count: p._count })),
   };
 }
 
-export async function getRoomOccupancy() {
+export async function getRoomOccupancy(missionId?: string) {
   const rooms = await prisma.room.findMany({
-    include: { assignments: { include: { user: { select: { name: true, email: true } } } } },
+    where: missionId ? { hotel: { missionId } } : {},
+    include: {
+      hotel: { select: { name: true } },
+      assignments: { include: { user: { select: { name: true, email: true } } } },
+    },
     orderBy: { roomNumber: "asc" },
   });
   return rooms.map((r) => ({
-    roomNumber: r.roomNumber,
-    building: r.building,
+    roomNumber: r.roomNumber ?? "--",
+    building: r.hotel?.name ?? null,
     capacity: r.capacity,
     occupied: r.assignments.length,
     type: r.type,
@@ -52,8 +63,9 @@ export async function getEquipmentUsage() {
   }));
 }
 
-export async function getPickupSchedule() {
+export async function getPickupSchedule(missionId?: string) {
   const pickups = await prisma.airportPickup.findMany({
+    where: missionId ? { user: userMissionFilter(missionId) } : {},
     include: {
       user: { select: { name: true, phone: true } },
       flightInfo: true,

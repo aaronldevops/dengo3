@@ -21,8 +21,8 @@ export default async function AdminDashboard() {
   });
 
   const stats = [
-    { label: "志工總數", value: totalVolunteers, sub: `${approved} 已核准`, icon: Users, color: "text-blue-600", bg: "bg-blue-50", href: "/admin/volunteers" },
-    { label: "待審核", value: pending, sub: "需要處理", icon: Users, color: "text-amber-600", bg: "bg-amber-50", href: "/admin/volunteers?status=PENDING" },
+    { label: "志工總數", value: totalVolunteers, sub: `${approved} 確認出發`, icon: Users, color: "text-brand", bg: "bg-brand-light", href: "/admin/volunteers" },
+    { label: "尚未提供航班資訊", value: pending, sub: "需要處理", icon: Users, color: "text-amber-600", bg: "bg-amber-50", href: "/admin/volunteers?status=PENDING" },
     { label: "住宿房間", value: rooms, sub: "間", icon: BedDouble, color: "text-green-600", bg: "bg-green-50", href: "/admin/rooms" },
     { label: "器材設備", value: equipment, sub: "項", icon: Package, color: "text-purple-600", bg: "bg-purple-50", href: "/admin/equipment" },
     { label: "待回覆問題", value: questions, sub: "則", icon: MessageCircle, color: "text-red-600", bg: "bg-red-50", href: "/admin/volunteers" },
@@ -30,7 +30,7 @@ export default async function AdminDashboard() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">管理儀表板</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-8">Dentist can go anywhere</h1>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         {stats.map(s => (
@@ -72,9 +72,10 @@ export default async function AdminDashboard() {
                     <td className="py-2.5 px-3">
                       <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                         v.status === "APPROVED" ? "bg-green-100 text-green-700" :
-                        v.status === "REJECTED" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
+                        v.status === "CANCELLED" || v.status === "REJECTED" ? "bg-gray-100 text-gray-400" :
+                        v.status === "UNCONFIRMED" ? "bg-pink-100 text-pink-600" : "bg-amber-100 text-amber-700"
                       }`}>
-                        {v.status === "APPROVED" ? "已核准" : v.status === "REJECTED" ? "未核准" : "待審核"}
+                        {v.status === "APPROVED" ? "確認出發" : v.status === "CANCELLED" || v.status === "REJECTED" ? "取消報名" : v.status === "UNCONFIRMED" ? "待確認" : "尚未提供航班資訊"}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-gray-400">{new Date(v.createdAt).toLocaleDateString("zh-TW")}</td>
@@ -83,7 +84,7 @@ export default async function AdminDashboard() {
               </tbody>
             </table>
           </div>
-          <Link href="/admin/volunteers" className="text-sm text-blue-600 hover:underline mt-4 block">查看所有志工 →</Link>
+          <Link href="/admin/volunteers" className="text-sm text-brand hover:underline mt-4 block">查看所有志工 →</Link>
         </CardContent>
       </Card>
     </div>

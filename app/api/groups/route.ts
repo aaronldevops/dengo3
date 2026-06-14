@@ -12,8 +12,23 @@ async function requireAdmin() {
 export async function GET() {
   const groups = await prisma.group.findMany({
     include: {
-      leader: { select: { name: true } },
-      members: { include: { user: { select: { id: true, name: true, email: true } } } },
+      leader: {
+        select: {
+          id: true, name: true, englishNickname: true,
+          missionRegistrations: { select: { missionId: true, profession: true } },
+        },
+      },
+      mission: { select: { id: true, name: true } },
+      members: {
+        include: {
+          user: {
+            select: {
+              id: true, name: true, email: true, englishNickname: true,
+              missionRegistrations: { select: { missionId: true, profession: true } },
+            },
+          },
+        },
+      },
     },
     orderBy: { name: "asc" },
   });
@@ -24,8 +39,18 @@ export async function POST(req: Request) {
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const { name, description, leaderId } = await req.json();
-  const group = await prisma.group.create({ data: { name, description, leaderId } });
+  const { name, description, leaderId, missionId, startDate, endDate } = await req.json();
+  if (!missionId) return NextResponse.json({ error: "請選擇活動" }, { status: 400 });
+  const group = await prisma.group.create({
+    data: {
+      name,
+      description,
+      leaderId,
+      missionId,
+      startDate: startDate ? new Date(startDate) : null,
+      endDate: endDate ? new Date(endDate) : null,
+    },
+  });
   return NextResponse.json(group, { status: 201 });
 }
 

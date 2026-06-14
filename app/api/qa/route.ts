@@ -9,7 +9,11 @@ export async function GET(req: Request) {
 
   if (all && session?.user && (session.user.role === "ADMIN" || session.user.role === "COORDINATOR")) {
     const items = await prisma.qA.findMany({
-      include: { asker: { select: { name: true, email: true } }, answeredBy: { select: { name: true } } },
+      include: {
+        asker: { select: { name: true, email: true } },
+        answeredBy: { select: { name: true } },
+        mission: { select: { id: true, name: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json(items);
@@ -23,7 +27,11 @@ export async function GET(req: Request) {
           { isPublic: true },
         ],
       },
-      include: { asker: { select: { name: true } }, answeredBy: { select: { name: true } } },
+      include: {
+        asker: { select: { name: true } },
+        answeredBy: { select: { name: true } },
+        mission: { select: { id: true, name: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json(items);
@@ -31,7 +39,7 @@ export async function GET(req: Request) {
 
   const items = await prisma.qA.findMany({
     where: { isPublic: true },
-    include: { asker: { select: { name: true } } },
+    include: { asker: { select: { name: true } }, mission: { select: { id: true, name: true } } },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json(items);
@@ -41,10 +49,17 @@ export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { question } = await req.json();
+  const { question, subject, missionId, questionImageUrls, questionImageCaptions } = await req.json();
   const item = await prisma.qA.create({
-    data: { askerId: session.user.id, question },
-    include: { asker: { select: { name: true } } },
+    data: {
+      askerId: session.user.id,
+      question,
+      subject: subject?.trim() || "全活動",
+      missionId: missionId || null,
+      questionImageUrls: questionImageUrls ?? [],
+      questionImageCaptions: questionImageCaptions ?? [],
+    },
+    include: { asker: { select: { name: true } }, mission: { select: { id: true, name: true } } },
   });
   return NextResponse.json(item, { status: 201 });
 }
@@ -55,7 +70,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { id, answer, isPublic } = await req.json();
+  const { id, answer, isPublic, answerImageUrls, answerImageCaptions } = await req.json();
   const item = await prisma.qA.update({
     where: { id },
     data: {
@@ -63,6 +78,8 @@ export async function PATCH(req: Request) {
       answeredById: session.user.id,
       answeredAt: new Date(),
       isPublic: isPublic ?? false,
+      answerImageUrls: answerImageUrls ?? [],
+      answerImageCaptions: answerImageCaptions ?? [],
     },
   });
   return NextResponse.json(item);

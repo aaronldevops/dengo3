@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { HTMLAttributes } from "react";
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  variant?: "default" | "success" | "warning" | "danger" | "info";
+  variant?: "default" | "success" | "warning" | "danger" | "info" | "pink" | "muted";
 }
 
 export function Badge({ className, variant = "default", ...props }: BadgeProps) {
@@ -11,7 +11,9 @@ export function Badge({ className, variant = "default", ...props }: BadgeProps) 
     success: "bg-green-100 text-green-700",
     warning: "bg-yellow-100 text-yellow-700",
     danger: "bg-red-100 text-red-700",
-    info: "bg-blue-100 text-blue-700",
+    info: "bg-brand-muted text-brand-dark",
+    pink: "bg-pink-100 text-pink-600",
+    muted: "bg-gray-100 text-gray-400",
   };
   return (
     <span

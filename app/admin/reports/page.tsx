@@ -21,13 +21,24 @@ export default function ReportsPage() {
   const [activeTab, setActiveTab] = useState("volunteers");
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
+  const [missions, setMissions] = useState<{ id: string; name: string }[]>([]);
+  const [selectedMission, setSelectedMission] = useState("");
+
+  useEffect(() => {
+    fetch("/api/missions").then(r => r.json()).then((ms: { id: string; name: string; createdAt: string }[]) => {
+      setMissions(ms.map(m => ({ id: m.id, name: m.name })));
+      const newest = [...ms].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+      if (newest) setSelectedMission(prev => prev || newest.id);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/reports?type=${activeTab}`)
+    const m = selectedMission ? `&missionId=${selectedMission}` : "";
+    fetch(`/api/reports?type=${activeTab}${m}`)
       .then(r => r.json())
       .then(d => { setData(d); setLoading(false); });
-  }, [activeTab]);
+  }, [activeTab, selectedMission]);
 
   const tabs = [
     { key: "volunteers", label: "志工統計" },
@@ -38,9 +49,20 @@ export default function ReportsPage() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
-      <div className="flex items-center gap-3 mb-6">
-        <BarChart3 className="w-6 h-6 text-blue-600" />
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <BarChart3 className="w-6 h-6 text-brand" />
         <h1 className="text-2xl font-bold text-gray-900">統計報表</h1>
+        <select
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+          value={selectedMission}
+          onChange={e => setSelectedMission(e.target.value)}
+        >
+          <option value="">不分活動</option>
+          {missions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        {activeTab === "equipment" && selectedMission && (
+          <span className="text-xs text-gray-400">（器材為共用，不分活動）</span>
+        )}
       </div>
 
       {/* Tabs */}
@@ -76,14 +98,14 @@ export default function ReportsPage() {
 
 function VolunteerReport({ data }: { data: { total: number; approved: number; pending: number; rejected: number; byNationality: { nationality: string; count: number }[] } }) {
   const statusData = [
-    { name: "已核准", value: data.approved },
-    { name: "待審核", value: data.pending },
+    { name: "確認出發", value: data.approved },
+    { name: "尚未提供航班資訊", value: data.pending },
     { name: "未核准", value: data.rejected },
   ];
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-4 gap-4">
-        {[["志工總數", data.total, "bg-blue-50 text-blue-700"], ["已核准", data.approved, "bg-green-50 text-green-700"], ["待審核", data.pending, "bg-amber-50 text-amber-700"], ["未核准", data.rejected, "bg-red-50 text-red-700"]].map(([l, v, c]) => (
+        {[["志工總數", data.total, "bg-brand-light text-brand-dark"], ["確認出發", data.approved, "bg-green-50 text-green-700"], ["尚未提供航班資訊", data.pending, "bg-amber-50 text-amber-700"], ["未核准", data.rejected, "bg-red-50 text-red-700"]].map(([l, v, c]) => (
           <div key={l as string} className={`rounded-xl p-5 ${c as string}`}>
             <p className="text-3xl font-bold">{v as number}</p>
             <p className="text-sm font-medium mt-1">{l as string}</p>
@@ -211,7 +233,7 @@ function PickupReport({ data }: { data: { volunteer: string; flight: string; air
                   <tr key={i} className="border-b border-gray-50">
                     <td className="py-1.5 text-gray-700">{p.volunteer}</td>
                     <td className="py-1.5 text-gray-500">{p.flight}</td>
-                    <td className="py-1.5"><span className="text-blue-600">{statusLabel[p.status]}</span></td>
+                    <td className="py-1.5"><span className="text-brand">{statusLabel[p.status]}</span></td>
                   </tr>
                 ))}
               </tbody>

@@ -31,15 +31,26 @@ const statusVariant: Record<string, "warning" | "info" | "success" | "danger"> =
 
 export default function PickupsPage() {
   const [pickups, setPickups] = useState<Pickup[]>([]);
+  const [missions, setMissions] = useState<{ id: string; name: string }[]>([]);
+  const [selectedMission, setSelectedMission] = useState("");
   const [editing, setEditing] = useState<Pickup | null>(null);
   const [form, setForm] = useState({ status: "", driverName: "", vehicle: "", pickupTime: "", notes: "" });
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/pickups");
+    const params = selectedMission ? `?missionId=${selectedMission}` : "";
+    const res = await fetch(`/api/pickups${params}`);
     if (res.ok) setPickups(await res.json());
-  }, []);
+  }, [selectedMission]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    fetch("/api/missions").then(r => r.json()).then((ms: { id: string; name: string; createdAt: string }[]) => {
+      setMissions(ms.map(m => ({ id: m.id, name: m.name })));
+      const newest = [...ms].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+      if (newest) setSelectedMission(prev => prev || newest.id);
+    }).catch(() => {});
+  }, []);
 
   function openEdit(p: Pickup) {
     setEditing(p);
@@ -59,9 +70,17 @@ export default function PickupsPage() {
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      <div className="flex items-center gap-3 mb-6">
-        <Car className="w-6 h-6 text-blue-600" />
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <Car className="w-6 h-6 text-brand" />
         <h1 className="text-2xl font-bold text-gray-900">機場接送管理</h1>
+        <select
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+          value={selectedMission}
+          onChange={e => setSelectedMission(e.target.value)}
+        >
+          <option value="">不分活動</option>
+          {missions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
       </div>
 
       {pickups.length === 0 ? (

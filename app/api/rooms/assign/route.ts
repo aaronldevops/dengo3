@@ -36,6 +36,21 @@ export async function POST(req: Request) {
   return NextResponse.json(assignment, { status: 201 });
 }
 
+export async function PATCH(req: Request) {
+  const session = await requireAdmin();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const { id, checkIn, checkOut } = await req.json();
+  if (!id || !checkIn || !checkOut) {
+    return NextResponse.json({ error: "缺少必要資料" }, { status: 400 });
+  }
+  const assignment = await prisma.roomAssignment.update({
+    where: { id },
+    data: { checkIn: new Date(checkIn), checkOut: new Date(checkOut) },
+  });
+  return NextResponse.json(assignment);
+}
+
 export async function DELETE(req: Request) {
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
