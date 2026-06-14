@@ -1,0 +1,338 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  VOLUNTEER
+  COORDINATOR
+  ADMIN
+}
+
+enum VolunteerStatus {
+  UNCONFIRMED // 待確認（報名後預設）
+  PENDING // 尚未提供航班資訊
+  APPROVED // 確認出發
+  CANCELLED // 取消報名
+  REJECTED // 舊狀態，保留相容
+}
+
+enum FlightDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum PickupStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum MissionCountry {
+  THAILAND_BORDER
+  INDIA
+  SRI_LANKA
+  PHILIPPINES
+  NEPAL
+  AFRICA
+  TAIWAN_RURAL
+}
+
+model User {
+  id              String          @id @default(cuid())
+  name            String
+  email           String          @unique
+  passwordHash    String
+  phone           String?
+  passportName    String?
+  englishNickname String?
+  lineId          String?
+  gender          String?
+  role            Role            @default(VOLUNTEER)
+  status          VolunteerStatus @default(UNCONFIRMED)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  passportInfo         PassportInfo?
+  flights              FlightInfo[]
+  roomAssignments      RoomAssignment[]
+  equipmentAssigns     EquipmentAssign[]
+  groupMembers         GroupMember[]
+  askedQuestions       QA[]                  @relation("Asker")
+  answeredQuestions    QA[]                  @relation("Answerer")
+  announcements        Announcement[]
+  airportPickups       AirportPickup[]
+  ledGroups            Group[]
+  missionRegistrations MissionRegistration[]
+  visaProfile          VisaProfile?
+}
+
+model PassportInfo {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  number      String?
+  nationality String?
+  expiryDate  DateTime?
+  dateOfBirth DateTime?
+  documentUrl String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model VisaProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 尼泊爾簽證
+  occupation  String?
+  homeAddress String?
+
+  // 印度簽證
+  fatherName         String?
+  motherName         String?
+  maritalStatus      String?
+  spouseName         String?
+  isPakistaniCitizen Boolean @default(false)
+
+  // 斯里蘭卡簽證
+  invitingOrganization String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FlightInfo {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flightNumber String
+  airline      String
+  direction    FlightDirection
+  scheduledAt  DateTime
+  airport      String
+  needsPickup  Boolean         @default(false)
+  notes        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  airportPickup AirportPickup?
+}
+
+model Room {
+  id         String          @id @default(cuid())
+  roomNumber String?
+  hotelId    String?
+  hotel      Hotel?          @relation(fields: [hotelId], references: [id])
+  capacity   Int             @default(2)
+  type       String          @default("One double bed")
+  checkIn    DateTime?
+  checkOut   DateTime?
+  notes      String?
+  missionId  String?
+  mission    MedicalMission? @relation(fields: [missionId], references: [id])
+  createdAt  DateTime        @default(now())
+
+  assignments RoomAssignment[]
+}
+
+model RoomAssignment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  checkIn   DateTime
+  checkOut  DateTime
+  createdAt DateTime @default(now())
+}
+
+model Equipment {
+  id           String   @id @default(cuid())
+  name         String
+  category     String
+  totalQty     Int      @default(1)
+  availableQty Int      @default(1)
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  assigns EquipmentAssign[]
+}
+
+model EquipmentAssign {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  equipmentId String
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  assignedAt  DateTime  @default(now())
+  returnedAt  DateTime?
+  condition   String?
+  notes       String?
+}
+
+model Group {
+  id          String          @id @default(cuid())
+  name        String
+  description String?
+  leaderId    String?
+  leader      User?           @relation(fields: [leaderId], references: [id])
+  missionId   String?
+  mission     MedicalMission? @relation(fields: [missionId], references: [id])
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime        @default(now())
+
+  members GroupMember[]
+}
+
+model GroupMember {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   @default("Member")
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, userId])
+}
+
+model Event {
+  id          String          @id @default(cuid())
+  title       String
+  description String?
+  startAt     DateTime
+  endAt       DateTime
+  location    String?
+  type        String          @default("General")
+  audience    String          @default("ALL") // ALL=大會, INDIVIDUAL=個人
+  recipientIds String[]                       // audience=INDIVIDUAL 時的指派志工 id
+  missionId   String?
+  mission     MedicalMission? @relation(fields: [missionId], references: [id])
+  isPublic    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model Announcement {
+  id            String   @id @default(cuid())
+  title         String
+  content       String
+  imageUrls     String[]
+  imageCaptions String[]
+  audience      String   @default("ALL") // ALL=全體, INDIVIDUAL=個人
+  recipientIds  String[]               // audience=INDIVIDUAL 時的接收志工 id
+  missionId     String?
+  mission       MedicalMission? @relation(fields: [missionId], references: [id])
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id])
+  isPublic    Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model QA {
+  id           String          @id @default(cuid())
+  askerId      String
+  asker        User            @relation("Asker", fields: [askerId], references: [id], onDelete: Cascade)
+  subject      String          @default("全活動")
+  question     String
+  questionImageUrls     String[]
+  questionImageCaptions String[]
+  answer       String?
+  answerImageUrls     String[]
+  answerImageCaptions String[]
+  answeredById String?
+  answeredBy   User?           @relation("Answerer", fields: [answeredById], references: [id])
+  answeredAt   DateTime?
+  missionId    String?
+  mission      MedicalMission? @relation(fields: [missionId], references: [id])
+  isPublic     Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+}
+
+model Hotel {
+  id        String          @id @default(cuid())
+  name      String
+  address   String?
+  checkIn   DateTime?
+  checkOut  DateTime?
+  missionId String?
+  mission   MedicalMission? @relation(fields: [missionId], references: [id])
+  rooms     Room[]
+  createdAt DateTime        @default(now())
+}
+
+model MedicalMission {
+  id          String           @id @default(cuid())
+  name        String
+  countries   MissionCountry[]
+  startDate   DateTime
+  endDate     DateTime
+  description String?
+  imageUrls   String[]
+  organizer   String
+  coOrganizer String?
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  registrations MissionRegistration[]
+  groups        Group[]
+  rooms         Room[]
+  hotels        Hotel[]
+  announcements Announcement[]
+  qas           QA[]
+  events        Event[]
+}
+
+model MissionRegistration {
+  id                 String          @id @default(cuid())
+  userId             String
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  missionId          String
+  mission            MedicalMission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  status             VolunteerStatus @default(UNCONFIRMED)
+  profession         String?
+  hasExperience      Boolean         @default(false)
+  serviceTypes       String[]
+  dietary            String?
+  otherAllergies     String?
+  accommodation      String?
+  departureLocation  String?
+  preferredDeparture DateTime?
+  preferredReturn    DateTime?
+  notes              String?
+  joinedAt           DateTime        @default(now())
+
+  @@unique([userId, missionId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model AirportPickup {
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flightInfoId String       @unique
+  flightInfo   FlightInfo   @relation(fields: [flightInfoId], references: [id], onDelete: Cascade)
+  pickupTime   DateTime?
+  driverName   String?
+  vehicle      String?
+  status       PickupStatus @default(PENDING)
+  notes        String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
