@@ -48,7 +48,7 @@ export function DayCalendar({ events, day, setDay, onEventClick }: { events: Cal
       {dayEvents.length === 0 ? (
         <div {...drag} className="text-center py-16 text-gray-400 select-none">這天沒有活動<br /><span className="text-xs">（左右拖曳可換日）</span></div>
       ) : (
-        <div className="grid select-none pb-6" style={{ gridTemplateColumns: "52px 1fr" }} {...drag}>
+        <div {...drag} className="grid select-none pb-6" style={{ ...drag.style, gridTemplateColumns: "52px 1fr" }}>
           <div className="relative" style={{ height: totalH, backgroundColor: "rgb(241 202 144)" }}>
             {hours.map(h => (
               <div key={h} className="absolute right-1 left-0 text-center text-base font-bold text-white -translate-y-1/2" style={{ top: (h - startHour) * HOUR_H }}>
