@@ -132,7 +132,7 @@ export default function QAPage() {
     <div className="p-4 sm:p-8 max-w-3xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
         <MessageCircle className="w-6 h-6 text-brand" />
-        <h1 className="text-2xl font-bold text-gray-900">立即溝通</h1>
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900">立即溝通</h1>
         <button
           type="button"
           onClick={() => { setShowForm(v => !v); setShowImages(false); setMsg(""); }}

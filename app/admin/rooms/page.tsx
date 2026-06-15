@@ -198,7 +198,7 @@ export default function RoomsPage() {
     <div className="p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
-          <h1 className="text-2xl font-bold text-gray-900">住宿房間管理</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">住宿房間管理</h1>
           <select
             className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
             value={selectedMission}

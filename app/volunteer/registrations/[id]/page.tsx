@@ -138,7 +138,7 @@ export default function RegistrationDetailPage() {
       <Link href="/volunteer/registrations" className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4">
         <ArrowLeft className="w-4 h-4" /> 返回報名和航班
       </Link>
-      <h1 className="text-2xl font-bold text-gray-900 mb-3">{reg.mission.name}</h1>
+      <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-3">{reg.mission.name}</h1>
       <div className="flex items-center gap-4 mb-6">
         <Button type="submit" form="reg-form" disabled={saving}>{saving ? "儲存中..." : "儲存變更"}</Button>
         <StatusMessage message={msg} />

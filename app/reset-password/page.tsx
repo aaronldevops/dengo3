@@ -66,7 +66,7 @@ export default function ResetPasswordPage() {
         <div className="text-center mb-8">
           <img src="/dengo-gold.png" alt="Logo" className="h-14 w-auto mx-auto mb-2" />
           <img src="/dengo-wording.png" alt="Dengo volunteers" className="h-8 w-auto mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900">重設密碼</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">重設密碼</h1>
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <Suspense fallback={<p className="text-sm text-gray-400 text-center">載入中...</p>}>

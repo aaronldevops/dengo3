@@ -51,7 +51,7 @@ export default function ReportsPage() {
     <div className="p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-center gap-3 mb-6">
         <BarChart3 className="w-6 h-6 text-brand" />
-        <h1 className="text-2xl font-bold text-gray-900">統計報表</h1>
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900">統計報表</h1>
         <select
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
           value={selectedMission}

@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
         <div className="text-center mb-8">
           <img src="/dengo-gold.png" alt="Logo" className="h-14 w-auto mx-auto mb-2" />
           <img src="/dengo-wording.png" alt="Dengo volunteers" className="h-8 w-auto mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900">忘記密碼</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">忘記密碼</h1>
           <p className="text-sm text-gray-500 mt-1">輸入註冊時的電子郵件，我們會寄送重設連結</p>
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">

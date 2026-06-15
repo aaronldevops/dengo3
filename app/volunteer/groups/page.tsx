@@ -167,7 +167,7 @@ export default function VolunteerGroupsPage() {
       <div className="flex flex-wrap items-center gap-4 mb-6">
         <div className="flex items-center gap-3">
           <UsersRound className="w-6 h-6 text-brand" />
-          <h1 className="text-2xl font-bold text-gray-900">分組名單</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">分組名單</h1>
         </div>
         <select
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"

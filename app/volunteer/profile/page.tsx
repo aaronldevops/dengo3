@@ -110,7 +110,7 @@ export default function ProfilePage() {
 
   return (
     <div className="p-4 sm:p-8 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">個人資料</h1>
+      <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-6">個人資料</h1>
       <form onSubmit={save} className="space-y-6">
         {/* Passport */}
         <Card>

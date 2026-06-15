@@ -120,7 +120,7 @@ export default function EditMissionPage() {
         <Link href="/admin/missions" className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4">
           <ArrowLeft className="w-4 h-4" /> 返回活動列表
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900">編輯義診活動</h1>
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900">編輯義診活動</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5">

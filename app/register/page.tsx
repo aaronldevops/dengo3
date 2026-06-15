@@ -86,7 +86,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-2xl mx-auto">
         <div className="text-center mb-8">
           <img src="/dengo-gold.png" alt="Logo" className="h-14 w-auto mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900">志工報名</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">志工報名</h1>
           <p className="text-sm text-gray-500 mt-1">填寫以下資料完成報名</p>
         </div>
 
