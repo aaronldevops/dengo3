@@ -10,13 +10,13 @@ import { LayoutDashboard, Users, BedDouble, Calendar, Package, Megaphone, Car, B
 const links = [
   { href: "/admin/dashboard", label: "儀表板", icon: LayoutDashboard },
   { href: "/admin/missions", label: "義診活動", icon: Stethoscope },
-  { href: "/admin/volunteers", label: "志工清單", icon: Users, perm: "volunteers" },
+  { href: "/admin/volunteers", label: "志工清單", icon: Users, perms: ["volunteers"] },
   { href: "/admin/volunteers/qa", label: "問答管理", icon: MessageSquare },
   { href: "/admin/groups", label: "分組管理", icon: UsersRound },
   { href: "/admin/rooms", label: "住宿分配", icon: BedDouble },
   { href: "/admin/calendar", label: "行程表", icon: Calendar },
-  { href: "/admin/inventory", label: "庫存表", icon: Package, perm: "inventory" },
-  { href: "/admin/announcements", label: "通知發送", icon: Megaphone, perm: "announcements" },
+  { href: "/admin/inventory", label: "庫存表", icon: Package, perms: ["inventory", "inventory_edit"] },
+  { href: "/admin/announcements", label: "通知發送", icon: Megaphone, perms: ["announcements"] },
   { href: "/admin/pickups", label: "機場接送", icon: Car },
   { href: "/admin/reports", label: "統計報表", icon: BarChart3 },
 ];
@@ -27,7 +27,7 @@ export function AdminNav({ userName, isAdmin = true, permissions = [] }: { userN
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   // 管理員：完整後台選單；授權志工：完整志工選單 + 獲授權的後台項目
-  const grantedAdmin = links.filter(l => l.perm && permissions.includes(l.perm));
+  const grantedAdmin = links.filter(l => l.perms && l.perms.some(p => permissions.includes(p)));
 
   const renderLink = ({ href, label, icon: Icon }: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }) => (
     <Link

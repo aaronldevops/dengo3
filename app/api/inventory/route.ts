@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAccess } from "@/lib/access";
+import { canView, canEdit } from "@/lib/access";
 
-async function requireAdmin() {
-  return (await requireAccess("inventory")) ? true : null;
+async function requireView() {
+  return (await canView("inventory")) ? true : null;
+}
+async function requireEdit() {
+  return (await canEdit("inventory")) ? true : null;
 }
 
 const FIELDS = ["category", "nameZh", "nameEn", "licenseNo", "spec", "packUnit", "totalQty", "thaiQty", "fromTaiwanQty", "manufacturer", "doctor", "medicalOrder", "quickMark", "expiry", "remarks", "custodian", "shelf", "sponsor"] as const;
@@ -17,7 +20,7 @@ function pick(body: Record<string, unknown>) {
 }
 
 export async function GET() {
-  const session = await requireAdmin();
+  const session = await requireView();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const items = await prisma.inventoryItem.findMany({
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -26,7 +29,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await requireAdmin();
+  const session = await requireEdit();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const body = await req.json();
   const data = pick(body);
@@ -38,7 +41,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const session = await requireAdmin();
+  const session = await requireEdit();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id, ...rest } = await req.json();
   const data: Record<string, unknown> = pick(rest);
@@ -49,7 +52,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const session = await requireAdmin();
+  const session = await requireEdit();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await req.json();
   await prisma.inventoryItem.delete({ where: { id } });

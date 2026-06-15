@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { canEdit } from "@/lib/access";
 
 export async function GET() {
   const session = await auth();
   const isAdmin = session?.user && ["ADMIN", "COORDINATOR"].includes(session.user.role as string);
 
   if (!isAdmin) {
-    // 志工：大會(公開) + 指派給自己的個人行程
+    // 志工：大會(公開) + 指派給自己的個人行程（具編輯權者於日程表內可改）
     const uid = session?.user?.id;
     const events = await prisma.event.findMany({
       where: {
@@ -35,8 +36,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "COORDINATOR")) {
+  if (!(await canEdit("calendar"))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -62,13 +62,14 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const isAdmin = ["ADMIN", "COORDINATOR"].includes(session.user.role as string);
+  // 管理員或具編輯行程權限者可完整編輯；否則僅能改自己的個人行程
+  const canEditCal = await canEdit("calendar");
 
   const b = await req.json();
   const { id } = b;
 
-  // 志工：僅能編輯指派給自己的個人行程，且不可變更對象/活動
-  if (!isAdmin) {
+  // 一般志工：僅能編輯指派給自己的個人行程，且不可變更對象/活動
+  if (!canEditCal) {
     const ev = await prisma.event.findUnique({ where: { id } });
     if (!ev || ev.audience !== "INDIVIDUAL" || !ev.recipientIds.includes(session.user.id!)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -98,8 +99,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "COORDINATOR")) {
+  if (!(await canEdit("calendar"))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

@@ -16,16 +16,16 @@ export const volunteerLinks = [
 ];
 const links = volunteerLinks;
 
-// 授權後出現的後台功能
+// 授權後出現的後台功能（任一權限即顯示；編輯權限含檢視）
 const adminLinks = [
-  { href: "/admin/inventory", label: "庫存表", short: "庫存", icon: Package, perm: "inventory" },
-  { href: "/admin/announcements", label: "通知發送", short: "通知", icon: Megaphone, perm: "announcements" },
-  { href: "/admin/volunteers", label: "志工清單", short: "志工", icon: Users, perm: "volunteers" },
+  { href: "/admin/inventory", label: "庫存表", short: "庫存", icon: Package, perms: ["inventory", "inventory_edit"] },
+  { href: "/admin/announcements", label: "通知發送", short: "通知", icon: Megaphone, perms: ["announcements"] },
+  { href: "/admin/volunteers", label: "志工清單", short: "志工", icon: Users, perms: ["volunteers"] },
 ];
 
 export function VolunteerNav({ userName, permissions = [] }: { userName: string; permissions?: string[] }) {
   const pathname = usePathname();
-  const granted = adminLinks.filter(l => permissions.includes(l.perm));
+  const granted = adminLinks.filter(l => l.perms.some(p => permissions.includes(p)));
 
   return (
     <>

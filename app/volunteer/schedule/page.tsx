@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { fmt } from "@/lib/utils";
-import { MapPin, Clock, ChevronLeft, ChevronRight, Pencil, HelpCircle, ArrowLeft } from "lucide-react";
+import { MapPin, Clock, ChevronLeft, ChevronRight, Pencil, HelpCircle, ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WeekCalendar } from "@/components/volunteer/week-calendar";
 import { DayCalendar } from "@/components/volunteer/day-calendar";
@@ -57,8 +58,10 @@ export default function SchedulePage() {
   const [servicePeriod, setServicePeriod] = useState<{ start: string; end: string } | null>(null);
   const [quickTab, setQuickTab] = useState<"recent" | "service" | null>(null);
   const [showPersonal, setShowPersonal] = useState(true);
-  const [editEvent, setEditEvent] = useState<CalEvent | null>(null);
-  const [editForm, setEditForm] = useState({ title: "", startAt: "", endAt: "", location: "", description: "" });
+  const [showEventModal, setShowEventModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null); // null = 新增
+  const [editForm, setEditForm] = useState({ title: "", startAt: "", endAt: "", location: "", description: "", type: "General" });
+  const [canEditCal, setCanEditCal] = useState(false); // 具「編輯行程」權限
   const [questionMode, setQuestionMode] = useState(false);
   const [qForm, setQForm] = useState({ subject: "", question: "" });
   const [qSubmitting, setQSubmitting] = useState(false);
@@ -117,30 +120,70 @@ export default function SchedulePage() {
       endAt: new Date(e.endAt).toISOString().slice(0, 16),
       location: e.location || "",
       description: e.description || "",
+      type: e.type || "General",
     });
-    setEditEvent(e);
+    setEditingId(e.id);
     setSelected(null);
+    setShowEventModal(true);
+  }
+
+  // 具編輯權限者：在日程表直接新增行程
+  function openAddEvent() {
+    const d = day.toISOString().slice(0, 10);
+    setEditForm({ title: "", startAt: `${d}T09:00`, endAt: `${d}T10:00`, location: "", description: "", type: "General" });
+    setEditingId(null);
+    setSelected(null);
+    setShowEventModal(true);
+  }
+
+  // 依點擊行程的行為：可編輯者直接進編輯，否則開啟詳情
+  function onEventTap(e: CalEvent | undefined) {
+    if (!e) return;
+    if (canEditCal) { openEditEvent(e); return; }
+    setSelected(e); setQuestionMode(false); setViewQa(false);
   }
 
   async function saveEvent(ev: React.FormEvent) {
     ev.preventDefault();
-    if (!editEvent) return;
+    const isNew = !editingId;
+    const payload = canEditCal
+      ? editForm
+      : { title: editForm.title, startAt: editForm.startAt, endAt: editForm.endAt, location: editForm.location, description: editForm.description };
     const res = await fetch("/api/events", {
-      method: "PATCH",
+      method: isNew ? "POST" : "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: editEvent.id, ...editForm }),
+      body: JSON.stringify(isNew ? payload : { id: editingId, ...payload }),
     });
     if (res.ok) {
-      setEditEvent(null);
+      setShowEventModal(false);
       fetch("/api/events").then(r => r.json()).then(setEvents).catch(() => {});
     } else {
       alert("儲存失敗");
     }
   }
 
+  async function deleteEvent() {
+    if (!editingId) return;
+    if (!confirm("確定刪除此行程？")) return;
+    const res = await fetch("/api/events", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: editingId }),
+    });
+    if (res.ok) {
+      setShowEventModal(false);
+      fetch("/api/events").then(r => r.json()).then(setEvents).catch(() => {});
+    } else {
+      alert("刪除失敗");
+    }
+  }
+
   useEffect(() => {
     fetch("/api/events").then(r => r.json()).then(setEvents).catch(() => {});
     refreshQa();
+    fetch("/api/me/access").then(r => r.ok ? r.json() : null).then(a => {
+      if (a) setCanEditCal(a.isAdmin || a.permissions.includes("calendar_edit"));
+    }).catch(() => {});
   }, []);
 
   // 取得志工服務期（報名航班的預計入境/出境日期，缺則用希望出發/返程日期）
@@ -291,7 +334,10 @@ export default function SchedulePage() {
         >
           大會
         </button>
-        <div className="flex gap-1 bg-gray-100 rounded-lg p-1 ml-auto">
+        {canEditCal && (
+          <Button onClick={openAddEvent} className="ml-auto"><Plus className="w-4 h-4" /> 新增行程</Button>
+        )}
+        <div className={`flex gap-1 bg-gray-100 rounded-lg p-1 ${canEditCal ? "" : "ml-auto"}`}>
           {[{ k: "day" as const, l: "日" }, { k: "week" as const, l: dayCount === 7 ? "週" : "四日" }, { k: "list" as const, l: "清單" }].map(t => (
             <button
               key={t.k}
@@ -308,9 +354,9 @@ export default function SchedulePage() {
       {events.length === 0 ? (
         <div className="text-center py-16 text-gray-400">尚無活動安排</div>
       ) : view === "day" ? (
-        <DayCalendar events={visibleCalEvents} day={day} setDay={setDay} qaCounts={qaCounts} onEventClick={id => { setSelected(events.find(e => e.id === id) || null); setQuestionMode(false); setViewQa(false); }} />
+        <DayCalendar events={visibleCalEvents} day={day} setDay={setDay} qaCounts={qaCounts} onEventClick={id => onEventTap(events.find(e => e.id === id))} />
       ) : view === "week" ? (
-        <WeekCalendar events={visibleCalEvents} weekStart={weekStart} setWeekStart={setWeekStart} qaCounts={qaCounts} onEventClick={id => { setSelected(events.find(e => e.id === id) || null); setQuestionMode(false); setViewQa(false); }} />
+        <WeekCalendar events={visibleCalEvents} weekStart={weekStart} setWeekStart={setWeekStart} qaCounts={qaCounts} onEventClick={id => onEventTap(events.find(e => e.id === id))} />
       ) : (
         <div className="space-y-8">
           {Object.entries(grouped).map(([dayLabel, dayEvents]) => (
@@ -322,7 +368,7 @@ export default function SchedulePage() {
               </div>
               <div className="space-y-3">
                 {dayEvents.map(e => (
-                  <Card key={e.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => { setSelected(e); setQuestionMode(false); setViewQa(false); }}>
+                  <Card key={e.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => onEventTap(e)}>
                     <CardContent className="py-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1">
@@ -428,20 +474,32 @@ export default function SchedulePage() {
         </Modal>
       )}
 
-      {/* 個人行程編輯（指定志工可改） */}
-      {editEvent && (
-        <Modal open onClose={() => setEditEvent(null)} title="編輯個人行程">
+      {/* 行程新增/編輯（具編輯權限者，或編輯自己的個人行程） */}
+      {showEventModal && (
+        <Modal open onClose={() => setShowEventModal(false)} title={editingId ? (canEditCal ? "編輯行程" : "編輯個人行程") : "新增行程"}>
           <form onSubmit={saveEvent} className="space-y-3">
             <Input placeholder="行程名稱" value={editForm.title} onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))} required />
+            {canEditCal && (
+              <Select value={editForm.type} onChange={e => setEditForm(p => ({ ...p, type: e.target.value }))}>
+                {Object.entries(typeLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </Select>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <DateTimePicker value={editForm.startAt} placeholder="開始時間" onConfirm={startAt => setEditForm(p => ({ ...p, startAt }))} />
               <DateTimePicker value={editForm.endAt} placeholder="結束時間" onConfirm={endAt => setEditForm(p => ({ ...p, endAt }))} />
             </div>
             <Input placeholder="地點" value={editForm.location} onChange={e => setEditForm(p => ({ ...p, location: e.target.value }))} />
             <Textarea rows={3} placeholder="說明" value={editForm.description} onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))} />
-            <div className="flex gap-3 justify-end">
-              <Button type="button" variant="outline" onClick={() => setEditEvent(null)}>取消</Button>
-              <Button type="submit">儲存</Button>
+            <div className="flex items-center gap-3">
+              {canEditCal && editingId && (
+                <Button type="button" variant="outline" onClick={deleteEvent} className="text-red-600 border-red-200 hover:bg-red-50">
+                  <Trash2 className="w-4 h-4" /> 刪除
+                </Button>
+              )}
+              <div className="flex gap-3 justify-end ml-auto">
+                <Button type="button" variant="outline" onClick={() => setShowEventModal(false)}>取消</Button>
+                <Button type="submit">儲存</Button>
+              </div>
             </div>
           </form>
         </Modal>
