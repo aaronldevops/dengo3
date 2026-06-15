@@ -1,8 +1,18 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
-export const ALL_PERMISSIONS = ["inventory", "announcements", "volunteers"] as const;
+// 可授權給志工的權限；部分功能分為「檢視」與「編輯」(_edit)
+export const ALL_PERMISSIONS = [
+  "inventory",       // 庫存表（檢視）
+  "inventory_edit",  // 可編輯庫存表
+  "announcements",   // 發送通知
+  "volunteers",      // 志工清單
+  "calendar_edit",   // 編輯行程（於志工日程表內新增/編輯行程）
+] as const;
 export type Permission = (typeof ALL_PERMISSIONS)[number];
+
+// 具有「檢視/編輯」之分的功能
+export type Feature = "inventory" | "calendar";
 
 function isAdminRole(role?: string | null) {
   return role === "ADMIN" || role === "COORDINATOR";
@@ -24,4 +34,18 @@ export async function requireAccess(permission: Permission) {
   const a = await getAccess();
   if (!a.signedIn) return false;
   return a.isAdmin || a.permissions.includes(permission);
+}
+
+// 檢視權限：擁有該功能權限或其編輯權限（編輯含檢視）
+export async function canView(feature: Permission) {
+  const a = await getAccess();
+  if (!a.signedIn) return false;
+  return a.isAdmin || a.permissions.includes(feature) || a.permissions.includes(`${feature}_edit` as Permission);
+}
+
+// 編輯權限：擁有該功能的 _edit 權限
+export async function canEdit(feature: Feature) {
+  const a = await getAccess();
+  if (!a.signedIn) return false;
+  return a.isAdmin || a.permissions.includes(`${feature}_edit` as Permission);
 }

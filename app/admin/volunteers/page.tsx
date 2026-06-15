@@ -619,11 +619,13 @@ function EditVolunteerModal({ volunteer, onClose, onSaved }: {
             <p className="text-sm text-gray-500">勾選後，此志工的頁面左側選單會出現對應的後台功能，點擊即可使用與管理員相同的操作。</p>
             <div className="space-y-2">
               {[
-                { perm: "inventory", label: "庫存表" },
+                { perm: "inventory", label: "庫存表（檢視）" },
+                { perm: "inventory_edit", label: "可編輯庫存表", sub: true },
+                { perm: "calendar_edit", label: "編輯行程（可於日程表新增/編輯行程）" },
                 { perm: "announcements", label: "發送通知" },
                 { perm: "volunteers", label: "志工清單" },
               ].map(p => (
-                <label key={p.perm} className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer" style={choiceStyle(user.permissions.includes(p.perm))}>
+                <label key={p.perm} className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer ${p.sub ? "ml-6" : ""}`} style={choiceStyle(user.permissions.includes(p.perm))}>
                   <input type="checkbox" checked={user.permissions.includes(p.perm)} onChange={() => togglePerm(p.perm)} className="accent-[#C0A163]" />
                   <span className="text-sm font-medium">{p.label}</span>
                 </label>

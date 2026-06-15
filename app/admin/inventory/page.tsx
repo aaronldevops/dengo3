@@ -81,6 +81,14 @@ export default function InventoryPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  // 是否可編輯（管理員或具「可編輯庫存表」權限）
+  const [canEdit, setCanEdit] = useState(false);
+  useEffect(() => {
+    fetch("/api/me/access").then(r => r.ok ? r.json() : null).then(a => {
+      if (a) setCanEdit(a.isAdmin || a.permissions.includes("inventory_edit"));
+    });
+  }, []);
+
   // 即時儲存單一欄位
   async function saveField(id: string, key: keyof Item, value: string) {
     setItems(list => list.map(it => it.id === id ? { ...it, [key]: value } : it));
@@ -181,16 +189,18 @@ export default function InventoryPage() {
             {b.l}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={() => setEditMode(v => !v)}
-          className="ml-auto px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors"
-          style={editMode
-            ? { borderColor: "#C0A163", backgroundColor: "#FAF5EC", color: "#A8894E" }
-            : { borderColor: "#e5e7eb", color: "#6b7280" }}
-        >
-          {editMode ? <span className="inline-flex items-center gap-1"><PenLine className="w-4 h-4" /> 編輯模式</span> : "編輯模式"}
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setEditMode(v => !v)}
+            className="ml-auto px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors"
+            style={editMode
+              ? { borderColor: "#C0A163", backgroundColor: "#FAF5EC", color: "#A8894E" }
+              : { borderColor: "#e5e7eb", color: "#6b7280" }}
+          >
+            {editMode ? <span className="inline-flex items-center gap-1"><PenLine className="w-4 h-4" /> 編輯模式</span> : "編輯模式"}
+          </button>
+        )}
       </div>
 
       <div className="space-y-8">
