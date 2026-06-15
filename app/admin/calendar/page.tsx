@@ -202,7 +202,7 @@ export default function CalendarPage() {
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
             <Calendar className="w-6 h-6 text-brand" />
-            <h1 className="text-2xl font-bold text-gray-900">行程管理</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900">行程管理</h1>
           </div>
           <select
             className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"

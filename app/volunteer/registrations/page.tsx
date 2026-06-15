@@ -44,7 +44,7 @@ export default function RegistrationsPage() {
 
   return (
     <div className="p-4 sm:p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">已報名</h1>
+      <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">已報名</h1>
       <p className="text-sm text-gray-500 mb-6">點選活動卡片可編輯航班與報名資料</p>
 
       {loading ? (

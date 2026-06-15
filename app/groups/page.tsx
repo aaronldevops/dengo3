@@ -24,7 +24,7 @@ export default async function PublicGroupsPage() {
         </div>
       </header>
       <div className="max-w-6xl mx-auto px-4 py-10">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">分組名單</h1>
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-6">分組名單</h1>
         {groups.length === 0 ? (
           <p className="text-center text-gray-400 py-20">分組尚未公布</p>
         ) : (

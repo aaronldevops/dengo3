@@ -7,7 +7,7 @@ export default function PrivacyPage() {
         <div className="flex flex-col items-center text-center mb-6">
           <img src="/dengo-gold.png" alt="Logo" className="h-10 w-auto mb-2" />
           <img src="/dengo-wording.png" alt="Dengo" className="h-5 w-auto mb-3" />
-          <h1 className="text-2xl font-bold text-gray-900">隱私權保護聲明</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">隱私權保護聲明</h1>
         </div>
 
         <div className="space-y-6 text-sm text-gray-600 leading-relaxed">

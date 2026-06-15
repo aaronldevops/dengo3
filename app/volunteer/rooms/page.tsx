@@ -30,7 +30,7 @@ export default function VolunteerRoomsPage() {
     <div className="p-4 sm:p-8 max-w-3xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
         <BedDouble className="w-6 h-6 text-brand" />
-        <h1 className="text-2xl font-bold text-gray-900">住宿分配</h1>
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900">住宿分配</h1>
       </div>
 
       {loading ? (

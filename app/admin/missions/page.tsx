@@ -45,7 +45,7 @@ export default function MissionsPage() {
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">義診活動</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">義診活動</h1>
           <p className="text-sm text-gray-500 mt-1">管理所有義診活動，分組與住宿依活動分別設定</p>
         </div>
         <Link href="/admin/missions/new">

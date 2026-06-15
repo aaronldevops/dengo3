@@ -162,7 +162,7 @@ export default function AnnouncementsPage() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Megaphone className="w-6 h-6 text-brand" />
-          <h1 className="text-2xl font-bold text-gray-900">通知發送</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">通知發送</h1>
         </div>
         <Button onClick={openAdd}><Plus className="w-4 h-4" /> 新增通知</Button>
       </div>

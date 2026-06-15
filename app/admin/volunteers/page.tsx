@@ -146,7 +146,7 @@ export default function VolunteersPage() {
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">志工清單</h1>
+      <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-6">志工清單</h1>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="relative w-full sm:flex-1 sm:max-w-sm">
@@ -189,9 +189,9 @@ export default function VolunteersPage() {
                 <th className="text-left py-3 px-4 font-medium text-gray-500 rounded-tl-xl"></th>
                 <th className="text-left py-3 px-4 font-medium text-gray-500">姓名</th>
                 <th className="hidden md:table-cell text-left py-3 px-4 font-medium text-gray-500">英文暱稱</th>
-                <th className="hidden md:table-cell text-left py-3 px-4 font-medium text-gray-500">擔任</th>
+                <th className="text-left py-3 px-4 font-medium text-gray-500">擔任</th>
                 <th className="hidden md:table-cell text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("group")}>分組{sortIndicator("group")}</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("status")}>狀態{sortIndicator("status")}</th>
+                <th className="hidden md:table-cell text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("status")}>狀態{sortIndicator("status")}</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-500 rounded-tr-xl">
                   {canEdit && <input type="checkbox" className="accent-[#C0A163]" checked={volunteers.length > 0 && checked.size === volunteers.length} onChange={toggleCheckAll} />}
                 </th>
@@ -206,9 +206,9 @@ export default function VolunteersPage() {
                     </td>
                     <td className="py-3 px-4 font-medium text-gray-900">{v.name}</td>
                     <td className="hidden md:table-cell py-3 px-4 text-gray-500">{v.englishNickname || "—"}</td>
-                    <td className="hidden md:table-cell py-3 px-4 text-gray-500">{[...new Set(v.missionRegistrations.map(r => r.profession).filter(Boolean))].join(", ") || "—"}</td>
+                    <td className="py-3 px-4 text-gray-500">{[...new Set(v.missionRegistrations.map(r => r.profession).filter(Boolean))].join(", ") || "—"}</td>
                     <td className="hidden md:table-cell py-3 px-4 text-gray-500">{v.groupMembers.map(m => m.group.name).join(", ") || "—"}</td>
-                    <td className="py-3 px-4"><Badge variant={statusVariant[v.status]}>{statusLabel[v.status]}</Badge></td>
+                    <td className="hidden md:table-cell py-3 px-4"><Badge variant={statusVariant[v.status]}>{statusLabel[v.status]}</Badge></td>
                     <td className="py-3 px-4" onClick={e => e.stopPropagation()}>
                       {canEdit && <input type="checkbox" className="accent-[#C0A163]" checked={checked.has(v.id)} onChange={() => toggleCheck(v.id)} />}
                     </td>
@@ -220,8 +220,8 @@ export default function VolunteersPage() {
                           <div className="md:hidden">
                             <p className="font-medium text-gray-700 mb-2">基本資料</p>
                             <p className="text-gray-600">英文暱稱：{v.englishNickname || "—"}</p>
-                            <p className="text-gray-600">擔任：{[...new Set(v.missionRegistrations.map(r => r.profession).filter(Boolean))].join(", ") || "—"}</p>
                             <p className="text-gray-600">分組：{v.groupMembers.map(m => m.group.name).join(", ") || "—"}</p>
+                            <p className="text-gray-600 flex items-center gap-1.5">狀態：<Badge variant={statusVariant[v.status]}>{statusLabel[v.status]}</Badge></p>
                           </div>
                           <div>
                             <p className="font-medium text-gray-700 mb-2">聯絡方式</p>
