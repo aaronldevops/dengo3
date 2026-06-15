@@ -145,19 +145,19 @@ export default function VolunteersPage() {
     sort?.key === key ? (sort.dir === 1 ? " ▲" : " ▼") : "";
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <h1 className="text-2xl font-bold text-gray-900 mb-6">志工清單</h1>
 
-      <div className="flex gap-3 mb-6">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <div className="relative w-full sm:flex-1 sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <Input className="pl-9" placeholder="搜尋姓名或信箱..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <Select value={missionFilter} onChange={e => setMissionFilter(e.target.value)} className="w-56">
+        <Select value={missionFilter} onChange={e => setMissionFilter(e.target.value)} className="w-full sm:w-56">
           <option value="">不分活動</option>
           {missions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </Select>
-        <Select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="w-44">
+        <Select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="w-full sm:w-44">
           <option value="">全部狀態</option>
           <option value="UNCONFIRMED">待確認</option>
           <option value="PENDING">尚未提供航班資訊</option>
@@ -167,7 +167,7 @@ export default function VolunteersPage() {
       </div>
 
       {canEdit && (
-        <div className="flex items-center gap-3 mb-3 min-h-9">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3 min-h-9">
           <span className="text-sm font-medium text-gray-700">操作</span>
           {checked.size > 0 && (
             <>
@@ -188,10 +188,9 @@ export default function VolunteersPage() {
               <tr className="border-b border-gray-100 bg-gray-50 rounded-t-xl">
                 <th className="text-left py-3 px-4 font-medium text-gray-500 rounded-tl-xl"></th>
                 <th className="text-left py-3 px-4 font-medium text-gray-500">姓名</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-500">英文暱稱</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-500">專業職別</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-500">個人備註</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("group")}>分組{sortIndicator("group")}</th>
+                <th className="hidden md:table-cell text-left py-3 px-4 font-medium text-gray-500">英文暱稱</th>
+                <th className="hidden md:table-cell text-left py-3 px-4 font-medium text-gray-500">擔任</th>
+                <th className="hidden md:table-cell text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("group")}>分組{sortIndicator("group")}</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("status")}>狀態{sortIndicator("status")}</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-500 rounded-tr-xl">
                   {canEdit && <input type="checkbox" className="accent-[#C0A163]" checked={volunteers.length > 0 && checked.size === volunteers.length} onChange={toggleCheckAll} />}
@@ -206,19 +205,9 @@ export default function VolunteersPage() {
                       {expanded.has(v.id) ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </td>
                     <td className="py-3 px-4 font-medium text-gray-900">{v.name}</td>
-                    <td className="py-3 px-4 text-gray-500">{v.englishNickname || "—"}</td>
-                    <td className="py-3 px-4 text-gray-500">{[...new Set(v.missionRegistrations.map(r => r.profession).filter(Boolean))].join(", ") || "—"}</td>
-                    <td className="py-3 px-4 text-gray-500" onClick={canEdit ? (e => { e.stopPropagation(); setSelected(v); }) : undefined}>
-                      {(() => {
-                        const notes = v.missionRegistrations.map(r => r.notes).filter(Boolean).join("；");
-                        if (!notes) return "—";
-                        const text = notes.length > 16 ? notes.slice(0, 16) + "…" : notes;
-                        return canEdit
-                          ? <span className="cursor-pointer hover:text-brand" title="點擊查看完整備註">{text}</span>
-                          : <span title={notes}>{text}</span>;
-                      })()}
-                    </td>
-                    <td className="py-3 px-4 text-gray-500">{v.groupMembers.map(m => m.group.name).join(", ") || "—"}</td>
+                    <td className="hidden md:table-cell py-3 px-4 text-gray-500">{v.englishNickname || "—"}</td>
+                    <td className="hidden md:table-cell py-3 px-4 text-gray-500">{[...new Set(v.missionRegistrations.map(r => r.profession).filter(Boolean))].join(", ") || "—"}</td>
+                    <td className="hidden md:table-cell py-3 px-4 text-gray-500">{v.groupMembers.map(m => m.group.name).join(", ") || "—"}</td>
                     <td className="py-3 px-4"><Badge variant={statusVariant[v.status]}>{statusLabel[v.status]}</Badge></td>
                     <td className="py-3 px-4" onClick={e => e.stopPropagation()}>
                       {canEdit && <input type="checkbox" className="accent-[#C0A163]" checked={checked.has(v.id)} onChange={() => toggleCheck(v.id)} />}
@@ -226,8 +215,14 @@ export default function VolunteersPage() {
                   </tr>
                   {expanded.has(v.id) && (
                     <tr key={`${v.id}-expand`} className="bg-brand-light/30 border-b border-gray-100">
-                      <td colSpan={8} className="px-8 py-4">
-                        <div className="grid grid-cols-3 gap-6 text-sm">
+                      <td colSpan={7} className="px-4 sm:px-8 py-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 text-sm">
+                          <div className="md:hidden">
+                            <p className="font-medium text-gray-700 mb-2">基本資料</p>
+                            <p className="text-gray-600">英文暱稱：{v.englishNickname || "—"}</p>
+                            <p className="text-gray-600">擔任：{[...new Set(v.missionRegistrations.map(r => r.profession).filter(Boolean))].join(", ") || "—"}</p>
+                            <p className="text-gray-600">分組：{v.groupMembers.map(m => m.group.name).join(", ") || "—"}</p>
+                          </div>
                           <div>
                             <p className="font-medium text-gray-700 mb-2">聯絡方式</p>
                             <p className="text-gray-600">Email：{v.email}</p>
