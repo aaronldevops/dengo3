@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Users, BedDouble, Calendar, Package, Megaphone, Car, BarChart3, LogOut, UsersRound, MessageSquare, Stethoscope, Menu, X, ArrowLeft } from "lucide-react";
+import { volunteerLinks } from "@/components/volunteer/nav";
+import { LayoutDashboard, Users, BedDouble, Calendar, Package, Megaphone, Car, BarChart3, LogOut, UsersRound, MessageSquare, Stethoscope, Menu, X } from "lucide-react";
 
 const links = [
   { href: "/admin/dashboard", label: "儀表板", icon: LayoutDashboard },
@@ -25,39 +26,29 @@ const linkBase = "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medi
 export function AdminNav({ userName, isAdmin = true, permissions = [] }: { userName: string; isAdmin?: boolean; permissions?: string[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  // 管理員看全部；授權志工只看獲授權的項目
-  const visibleLinks = isAdmin ? links : links.filter(l => l.perm && permissions.includes(l.perm));
-  // 目前頁面標題（手機頂列顯示），取最長相符的路徑
-  const current = [...links].sort((a, b) => b.href.length - a.href.length)
-    .find(l => pathname === l.href || pathname.startsWith(l.href + "/"));
+  // 管理員：完整後台選單；授權志工：完整志工選單 + 獲授權的後台項目
+  const grantedAdmin = links.filter(l => l.perm && permissions.includes(l.perm));
+
+  const renderLink = ({ href, label, icon: Icon }: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }) => (
+    <Link
+      key={href}
+      href={href}
+      onClick={() => setOpen(false)}
+      className={cn(linkBase, pathname === href ? "bg-white/20 text-white" : "text-white/80 hover:bg-white/10 hover:text-white")}
+    >
+      <Icon className="w-4 h-4" />
+      {label}
+    </Link>
+  );
 
   // 共用的選單內容（桌機側欄與手機抽屜共用）
-  const navBody = (
+  const navBody = isAdmin ? (
+    <>{links.map(renderLink)}</>
+  ) : (
     <>
-      {!isAdmin && (
-        <>
-          <Link
-            href="/volunteer/dashboard"
-            onClick={() => setOpen(false)}
-            className={cn(linkBase, "text-white/80 hover:bg-white/10 hover:text-white")}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            返回志工頁
-          </Link>
-          <div className="my-2" style={{ borderTop: '1px solid #A8894E' }} />
-        </>
-      )}
-      {visibleLinks.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          onClick={() => setOpen(false)}
-          className={cn(linkBase, pathname === href ? "bg-white/20 text-white" : "text-white/80 hover:bg-white/10 hover:text-white")}
-        >
-          <Icon className="w-4 h-4" />
-          {label}
-        </Link>
-      ))}
+      {volunteerLinks.map(renderLink)}
+      {grantedAdmin.length > 0 && <div className="my-2" style={{ borderTop: '1px solid #A8894E' }} />}
+      {grantedAdmin.map(renderLink)}
     </>
   );
 
@@ -86,18 +77,14 @@ export function AdminNav({ userName, isAdmin = true, permissions = [] }: { userN
         <div className="px-3 py-4" style={{ borderTop: '1px solid #A8894E' }}>{signOutBtn}</div>
       </aside>
 
-      {/* 手機頂列 */}
-      <header className="md:hidden fixed top-0 inset-x-0 z-40 flex items-center gap-1 px-2 h-14" style={{ backgroundColor: '#C0A163' }}>
+      {/* 手機頂列：漢堡 + 圖形 logo + 登出 */}
+      <header className="md:hidden fixed top-0 inset-x-0 z-40 flex items-center px-2 h-14" style={{ backgroundColor: '#C0A163' }}>
         <button onClick={() => setOpen(true)} className="p-2 text-white" aria-label="開啟選單">
           <Menu className="w-5 h-5" />
         </button>
-        {!isAdmin && (
-          <Link href="/volunteer/dashboard" className="flex items-center gap-1 text-white/90 text-sm font-medium px-1" aria-label="返回志工頁">
-            <ArrowLeft className="w-4 h-4" />
-            志工頁
-          </Link>
-        )}
-        <span className="flex-1 text-center text-base font-semibold text-white truncate px-1">{current?.label ?? ""}</span>
+        <Link href="/" className="flex-1 flex justify-center" aria-label="回首頁">
+          <img src="/dengo-outline.png" alt="Dengo" className="h-7 w-auto" />
+        </Link>
         <button onClick={() => signOut({ callbackUrl: "/" })} className="p-2 text-white/90" aria-label="登出">
           <LogOut className="w-4 h-4" />
         </button>

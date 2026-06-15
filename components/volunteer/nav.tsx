@@ -3,17 +3,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, User, Users, Calendar, MessageCircle, LogOut, ClipboardList, BedDouble, Package, Megaphone } from "lucide-react";
+import { LayoutDashboard, User, Users, Calendar, MessageCircle, LogOut, Plane, BedDouble, Package, Megaphone } from "lucide-react";
 
-const links = [
+export const volunteerLinks = [
   { href: "/volunteer/dashboard", label: "重要訊息", short: "訊息", icon: LayoutDashboard },
   { href: "/volunteer/profile", label: "個人資料", short: "帳號", icon: User },
-  { href: "/volunteer/registrations", label: "報名和航班", short: "航班", icon: ClipboardList },
+  { href: "/volunteer/registrations", label: "報名和航班", short: "航班", icon: Plane },
   { href: "/volunteer/groups", label: "分組名單", short: "分組", icon: Users },
   { href: "/volunteer/rooms", label: "住宿分配", short: "住宿", icon: BedDouble },
   { href: "/volunteer/schedule", label: "日程表", short: "日程", icon: Calendar },
   { href: "/volunteer/qa", label: "問題與建議", short: "問答", icon: MessageCircle },
 ];
+const links = volunteerLinks;
 
 // 授權後出現的後台功能
 const adminLinks = [
