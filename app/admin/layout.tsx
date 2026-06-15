@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="flex h-screen overflow-hidden">
       <AdminNav userName={session.user.name ?? session.user.email ?? ""} isAdmin={access.isAdmin} permissions={access.permissions} />
-      <main className="flex-1 overflow-y-auto bg-gray-50">{children}</main>
+      <main className="flex-1 overflow-y-auto bg-gray-50 pt-14 md:pt-0">{children}</main>
     </div>
   );
 }

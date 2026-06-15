@@ -152,10 +152,10 @@ export default function InventoryPage() {
   );
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="p-4 md:p-8 max-w-7xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
         <Package className="w-6 h-6 text-brand" />
-        <h1 className="text-2xl font-bold text-gray-900">庫存表</h1>
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900">庫存表</h1>
         <span className="text-sm text-gray-400">{items.length} 品項</span>
       </div>
 
