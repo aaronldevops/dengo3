@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAccess } from "@/lib/access";
+import { getAccess, requireAccess } from "@/lib/access";
 
-async function requireAdmin() {
+// 檢視：管理員或具「志工清單」權限的志工
+async function requireView() {
   return (await requireAccess("volunteers")) ? true : null;
+}
+// 變更（編輯/刪除/狀態）：僅限管理員，「志工清單」權限為唯讀
+async function requireManage() {
+  return (await getAccess()).isAdmin ? true : null;
 }
 
 export async function GET(req: Request) {
-  const session = await requireAdmin();
+  const session = await requireView();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
@@ -43,7 +48,7 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const session = await requireAdmin();
+  const session = await requireManage();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id, ids, status, action, name, email, phone, passportName, englishNickname, lineId, gender, dateOfBirth, permissions } = await req.json();
@@ -105,7 +110,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const session = await requireAdmin();
+  const session = await requireManage();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { ids } = await req.json();

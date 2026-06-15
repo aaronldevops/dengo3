@@ -60,6 +60,13 @@ export default function VolunteersPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<{ key: "status" | "group"; dir: 1 | -1 } | null>(null);
+  const [canEdit, setCanEdit] = useState(false); // 僅管理員可編輯；「志工清單」權限為唯讀
+
+  useEffect(() => {
+    fetch("/api/me/access").then(r => r.ok ? r.json() : null).then(a => {
+      if (a) setCanEdit(a.isAdmin);
+    }).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
@@ -159,18 +166,20 @@ export default function VolunteersPage() {
         </Select>
       </div>
 
-      <div className="flex items-center gap-3 mb-3 min-h-9">
-        <span className="text-sm font-medium text-gray-700">操作</span>
-        {checked.size > 0 && (
-          <>
-            <span className="text-xs text-gray-400">已選 {checked.size} 位</span>
-            <Button size="sm" variant="primary" onClick={bulkConfirm}>確認報名</Button>
-            <Button size="sm" variant="outline" onClick={() => bulkStatus("UNCONFIRMED")}>待確認</Button>
-            <Button size="sm" variant="outline" onClick={() => bulkStatus("CANCELLED")}>取消報名</Button>
-            <Button size="sm" variant="danger" onClick={bulkDelete}>刪除</Button>
-          </>
-        )}
-      </div>
+      {canEdit && (
+        <div className="flex items-center gap-3 mb-3 min-h-9">
+          <span className="text-sm font-medium text-gray-700">操作</span>
+          {checked.size > 0 && (
+            <>
+              <span className="text-xs text-gray-400">已選 {checked.size} 位</span>
+              <Button size="sm" variant="primary" onClick={bulkConfirm}>確認報名</Button>
+              <Button size="sm" variant="outline" onClick={() => bulkStatus("UNCONFIRMED")}>待確認</Button>
+              <Button size="sm" variant="outline" onClick={() => bulkStatus("CANCELLED")}>取消報名</Button>
+              <Button size="sm" variant="danger" onClick={bulkDelete}>刪除</Button>
+            </>
+          )}
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-0">
@@ -185,7 +194,7 @@ export default function VolunteersPage() {
                 <th className="text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("group")}>分組{sortIndicator("group")}</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-500 cursor-pointer select-none hover:text-gray-800" onClick={() => toggleSort("status")}>狀態{sortIndicator("status")}</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-500 rounded-tr-xl">
-                  <input type="checkbox" className="accent-[#C0A163]" checked={volunteers.length > 0 && checked.size === volunteers.length} onChange={toggleCheckAll} />
+                  {canEdit && <input type="checkbox" className="accent-[#C0A163]" checked={volunteers.length > 0 && checked.size === volunteers.length} onChange={toggleCheckAll} />}
                 </th>
               </tr>
             </thead>
@@ -199,17 +208,20 @@ export default function VolunteersPage() {
                     <td className="py-3 px-4 font-medium text-gray-900">{v.name}</td>
                     <td className="py-3 px-4 text-gray-500">{v.englishNickname || "—"}</td>
                     <td className="py-3 px-4 text-gray-500">{[...new Set(v.missionRegistrations.map(r => r.profession).filter(Boolean))].join(", ") || "—"}</td>
-                    <td className="py-3 px-4 text-gray-500" onClick={e => { e.stopPropagation(); setSelected(v); }}>
+                    <td className="py-3 px-4 text-gray-500" onClick={canEdit ? (e => { e.stopPropagation(); setSelected(v); }) : undefined}>
                       {(() => {
                         const notes = v.missionRegistrations.map(r => r.notes).filter(Boolean).join("；");
                         if (!notes) return "—";
-                        return <span className="cursor-pointer hover:text-brand" title="點擊查看完整備註">{notes.length > 16 ? notes.slice(0, 16) + "…" : notes}</span>;
+                        const text = notes.length > 16 ? notes.slice(0, 16) + "…" : notes;
+                        return canEdit
+                          ? <span className="cursor-pointer hover:text-brand" title="點擊查看完整備註">{text}</span>
+                          : <span title={notes}>{text}</span>;
                       })()}
                     </td>
                     <td className="py-3 px-4 text-gray-500">{v.groupMembers.map(m => m.group.name).join(", ") || "—"}</td>
                     <td className="py-3 px-4"><Badge variant={statusVariant[v.status]}>{statusLabel[v.status]}</Badge></td>
                     <td className="py-3 px-4" onClick={e => e.stopPropagation()}>
-                      <input type="checkbox" className="accent-[#C0A163]" checked={checked.has(v.id)} onChange={() => toggleCheck(v.id)} />
+                      {canEdit && <input type="checkbox" className="accent-[#C0A163]" checked={checked.has(v.id)} onChange={() => toggleCheck(v.id)} />}
                     </td>
                   </tr>
                   {expanded.has(v.id) && (
@@ -217,13 +229,9 @@ export default function VolunteersPage() {
                       <td colSpan={8} className="px-8 py-4">
                         <div className="grid grid-cols-3 gap-6 text-sm">
                           <div>
-                            <p className="font-medium text-gray-700 mb-2">護照資料</p>
-                            {v.passportInfo ? (
-                              <>
-                                <p className="text-gray-600">號碼：{v.passportInfo.number}</p>
-                                <p className="text-gray-600">到期：{fmtDate(v.passportInfo.expiryDate)}</p>
-                              </>
-                            ) : <p className="text-gray-400">未填寫</p>}
+                            <p className="font-medium text-gray-700 mb-2">聯絡方式</p>
+                            <p className="text-gray-600">Email：{v.email}</p>
+                            <p className="text-gray-600">LINE：{v.lineId || "—"}</p>
                           </div>
                           <div>
                             <p className="font-medium text-gray-700 mb-2">航班資料</p>
@@ -238,10 +246,12 @@ export default function VolunteersPage() {
                             ))}
                           </div>
                         </div>
-                        <div className="flex gap-2 mt-4" onClick={e => e.stopPropagation()}>
-                          <Button size="sm" variant="outline" onClick={() => setSelected(v)}>詳情</Button>
-                          <Button size="sm" variant="outline" onClick={() => setEditing(v)}>編輯</Button>
-                        </div>
+                        {canEdit && (
+                          <div className="flex gap-2 mt-4" onClick={e => e.stopPropagation()}>
+                            <Button size="sm" variant="outline" onClick={() => setSelected(v)}>詳情</Button>
+                            <Button size="sm" variant="outline" onClick={() => setEditing(v)}>編輯</Button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}
@@ -261,32 +271,7 @@ export default function VolunteersPage() {
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-3">
               <div><p className="text-gray-500">狀態</p><Badge variant={statusVariant[selected.status]}>{statusLabel[selected.status]}</Badge></div>
-              <div><p className="text-gray-500">電子郵件</p><p className="font-medium">{selected.email}</p></div>
               <div><p className="text-gray-500">電話</p><p className="font-medium">{selected.phone || "—"}</p></div>
-              <div>
-                <p className="text-gray-500">LINE 暱稱</p>
-                <input
-                  key={selected.id}
-                  defaultValue={selected.lineId ?? ""}
-                  placeholder="點擊輸入"
-                  className="font-medium w-full bg-transparent border-b border-dashed border-gray-300 focus:outline-none py-0.5"
-                  style={{ borderBottomColor: undefined }}
-                  onFocus={e => e.target.style.borderBottomColor = '#C0A163'}
-                  onBlur={async e => {
-                    e.target.style.borderBottomColor = '';
-                    const v = e.target.value.trim();
-                    if (v === (selected.lineId ?? "")) return;
-                    await fetch("/api/volunteers", {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ id: selected.id, lineId: v }),
-                    });
-                    setSelected(prev => prev ? { ...prev, lineId: v } : prev);
-                    load();
-                  }}
-                  onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                />
-              </div>
               <div><p className="text-gray-500">護照號碼</p><p className="font-medium">{selected.passportInfo?.number || "—"}</p></div>
               <div><p className="text-gray-500">國籍</p><p className="font-medium">{selected.passportInfo?.nationality || "—"}</p></div>
               <div><p className="text-gray-500">護照到期</p><p className="font-medium">{selected.passportInfo ? fmtDate(selected.passportInfo.expiryDate) : "—"}</p></div>
@@ -319,15 +304,17 @@ export default function VolunteersPage() {
                 </div>
               </div>
             )}
-            <div className="flex gap-2 pt-2 flex-wrap">
-              <Button onClick={async () => {
-                await fetch("/api/volunteers", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [selected.id], action: "confirm" }) });
-                load();
-                setSelected(null);
-              }}>確認報名</Button>
-              {selected.status !== "CANCELLED" && <Button variant="danger" onClick={() => updateStatus(selected.id, "CANCELLED")}>取消報名</Button>}
-              {selected.status !== "UNCONFIRMED" && <Button variant="outline" onClick={() => updateStatus(selected.id, "UNCONFIRMED")}>重設為待確認</Button>}
-            </div>
+            {canEdit && (
+              <div className="flex gap-2 pt-2 flex-wrap">
+                <Button onClick={async () => {
+                  await fetch("/api/volunteers", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [selected.id], action: "confirm" }) });
+                  load();
+                  setSelected(null);
+                }}>確認報名</Button>
+                {selected.status !== "CANCELLED" && <Button variant="danger" onClick={() => updateStatus(selected.id, "CANCELLED")}>取消報名</Button>}
+                {selected.status !== "UNCONFIRMED" && <Button variant="outline" onClick={() => updateStatus(selected.id, "UNCONFIRMED")}>重設為待確認</Button>}
+              </div>
+            )}
           </div>
         </Modal>
       )}
@@ -622,6 +609,7 @@ function EditVolunteerModal({ volunteer, onClose, onSaved }: {
                 { perm: "inventory", label: "庫存表（檢視）" },
                 { perm: "inventory_edit", label: "可編輯庫存表", sub: true },
                 { perm: "calendar_edit", label: "編輯行程（可於日程表新增/編輯行程）" },
+                { perm: "groups", label: "分組管理（可於分組名單新增/編輯分組）" },
                 { perm: "announcements", label: "發送通知" },
                 { perm: "volunteers", label: "志工清單" },
               ].map(p => (

@@ -215,18 +215,20 @@ export default function AdminGroupsPage() {
           {filteredGroups.map(g => (
             <Card key={g.id}>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="font-bold">{g.name}</CardTitle>
-                  <div className="flex gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-baseline gap-3 flex-wrap">
+                    <CardTitle className="font-bold">{g.name}</CardTitle>
+                    {g.startDate && g.endDate && (
+                      <span className="text-base font-bold text-gray-700">{fmtShort(g.startDate)} ～ {fmtShort(g.endDate)}</span>
+                    )}
+                  </div>
+                  <div className="flex gap-2 shrink-0">
                     <Button size="sm" variant="outline" onClick={() => { setAddMemberTo(g); setMemberForm({ userId: "", role: "" }); }}>
                       <UserPlus className="w-3.5 h-3.5" /> 加入
                     </Button>
                     <button onClick={() => deleteGroup(g.id)} className="p-1.5 text-gray-300 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
-                {g.startDate && g.endDate && (
-                  <p className="text-xs font-bold text-gray-700 mt-1">{fmtShort(g.startDate)} ～ {fmtShort(g.endDate)}</p>
-                )}
                 {g.description && <p className="text-sm text-gray-500 mt-1">{g.description}</p>}
                 <p className="text-xs text-gray-400 mt-1">成員 {totalCount(g)} 位</p>
               </CardHeader>
@@ -237,9 +239,10 @@ export default function AdminGroupsPage() {
                 {g.members.length === 0 ? <p className="text-sm text-gray-400">暫無成員</p> : (
                   <ul className="space-y-1.5">
                     {g.members.map(m => (
-                      <li key={m.id} className="flex items-center justify-between text-sm bg-gray-50 rounded-lg px-3 py-1.5">
-                        <span className="font-bold text-gray-800">{memberLabel(m, g.mission?.id)}</span>
-                        <button onClick={() => removeMember(m.id)} className="text-gray-300 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <li key={m.id} className="flex items-center gap-2 text-sm bg-gray-50 rounded-lg px-3 py-1.5">
+                        <span className="font-bold text-gray-800">{personLabel(m.user, g.mission?.id)}</span>
+                        {m.role && m.role !== "Member" && <span className="text-gray-500">{m.role}</span>}
+                        <button onClick={() => removeMember(m.id)} className="ml-auto text-gray-300 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
                       </li>
                     ))}
                   </ul>
