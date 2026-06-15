@@ -245,7 +245,7 @@ export default function RegisterPage() {
           已有帳號？{" "}
           <Link href="/login" className="text-brand font-medium hover:underline">立即登入</Link>
         </p>
-        <p className="text-center mt-2 text-xs text-gray-400">報名後需等候管理員審核</p>
+        <p className="text-center mt-2 text-xs text-gray-400">報名後請登入系統查看後續詳情</p>
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ export default async function AdminDashboard() {
     prisma.user.count({ where: { role: "VOLUNTEER", status: "PENDING" } }),
     prisma.user.count({ where: { role: "VOLUNTEER", status: "APPROVED" } }),
     prisma.room.count(),
-    prisma.equipment.count(),
+    prisma.inventoryItem.count(),
     prisma.qA.count({ where: { answer: null } }),
   ]);
 
@@ -24,7 +24,7 @@ export default async function AdminDashboard() {
     { label: "志工總數", value: totalVolunteers, sub: `${approved} 確認出發`, icon: Users, color: "text-brand", bg: "bg-brand-light", href: "/admin/volunteers" },
     { label: "尚未提供航班資訊", value: pending, sub: "需要處理", icon: Users, color: "text-amber-600", bg: "bg-amber-50", href: "/admin/volunteers?status=PENDING" },
     { label: "住宿房間", value: rooms, sub: "間", icon: BedDouble, color: "text-green-600", bg: "bg-green-50", href: "/admin/rooms" },
-    { label: "器材設備", value: equipment, sub: "項", icon: Package, color: "text-purple-600", bg: "bg-purple-50", href: "/admin/equipment" },
+    { label: "庫存品項", value: equipment, sub: "項", icon: Package, color: "text-purple-600", bg: "bg-purple-50", href: "/admin/inventory" },
     { label: "待回覆問題", value: questions, sub: "則", icon: MessageCircle, color: "text-red-600", bg: "bg-red-50", href: "/admin/volunteers" },
   ];
 

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Props {
   images: string[];
@@ -10,6 +11,7 @@ interface Props {
 
 export function AnnouncementCarousel({ images, captions = [], alt = "", onImageClick }: Props) {
   const [index, setIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     if (images.length <= 1) return;
@@ -22,12 +24,26 @@ export function AnnouncementCarousel({ images, captions = [], alt = "", onImageC
   if (images.length === 0) return null;
   const safeIndex = index % images.length;
   const caption = captions[safeIndex] || "";
+  const go = (dir: 1 | -1) => setIndex(i => (i + dir + images.length) % images.length);
+
+  function onTouchStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0].clientX;
+  }
+  function onTouchEnd(e: React.TouchEvent) {
+    if (touchStartX.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(dx) < 40) return;
+    go(dx < 0 ? 1 : -1);
+  }
 
   return (
     <div>
       <div
         className={`relative overflow-hidden rounded-lg ${onImageClick ? "cursor-zoom-in" : ""}`}
         onClick={() => onImageClick?.(images[safeIndex], caption)}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
       >
         {images.map((url, i) => (
           <img
@@ -40,17 +56,24 @@ export function AnnouncementCarousel({ images, captions = [], alt = "", onImageC
           />
         ))}
         {images.length > 1 && (
-          <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-10">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={e => { e.stopPropagation(); setIndex(i); }}
-                className={`w-2 h-2 rounded-full transition-colors ${i === safeIndex ? "bg-white" : "bg-white/50 hover:bg-white/80"}`}
-                aria-label={`第 ${i + 1} 張圖片`}
-              />
-            ))}
-          </div>
+          <>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); go(-1); }}
+              className="absolute left-1 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition-colors"
+              aria-label="上一張"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); go(1); }}
+              className="absolute right-1 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition-colors"
+              aria-label="下一張"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </>
         )}
       </div>
       {caption && <p className="text-xs text-gray-400 mt-1 text-center">{caption}</p>}

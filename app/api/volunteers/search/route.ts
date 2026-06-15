@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getAccess } from "@/lib/access";
 
 export async function GET(req: Request) {
-  const session = await auth();
-  if (!session?.user || !["ADMIN", "COORDINATOR"].includes(session.user.role as string)) {
+  const a = await getAccess();
+  // 志工清單或通知發送權限者皆可搜尋志工（通知需要選接收人）
+  if (!a.isAdmin && !a.permissions.includes("volunteers") && !a.permissions.includes("announcements")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const { searchParams } = new URL(req.url);

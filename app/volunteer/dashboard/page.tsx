@@ -6,6 +6,7 @@ import { fmt } from "@/lib/utils";
 import Link from "next/link";
 import { AnnouncementsCard } from "@/components/volunteer/announcement-list";
 import { NewNotificationsCard } from "@/components/volunteer/new-notifications-card";
+import { UpcomingEvents } from "@/components/volunteer/upcoming-events";
 
 export default async function VolunteerDashboard() {
   const session = await auth();
@@ -36,34 +37,7 @@ export default async function VolunteerDashboard() {
 
   return (
     <div className="p-4 sm:p-8 max-w-5xl mx-auto">
-      {/* 重要通知 + 近期活動（移到最上方，通知略寬） */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
-        {/* Announcements（佔 3/5） */}
-        <div className="lg:col-span-3">
-          <AnnouncementsCard announcements={announcements.map(a => ({ id: a.id, title: a.title, content: a.content, imageUrls: a.imageUrls, imageCaptions: a.imageCaptions, publishedAt: a.publishedAt.toISOString(), audience: a.audience, mission: a.mission }))} />
-        </div>
-
-        {/* Upcoming events（佔 2/5） */}
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>近期活動</CardTitle></CardHeader>
-          <CardContent>
-            {events.length === 0 ? <p className="text-sm text-gray-400">暫無活動</p> : (
-              <ul className="space-y-3">
-                {events.map(e => (
-                  <li key={e.id} className="pb-3 border-b border-gray-50 last:border-0 last:pb-0">
-                    <Link href={`/volunteer/schedule?date=${e.startAt.toISOString().slice(0, 10)}&event=${e.id}`} className="block group">
-                      <p className="text-[17px] font-medium text-gray-800 group-hover:text-brand transition-colors">{e.title}</p>
-                      <p className="text-base text-gray-500 mt-0.5">{fmt(e.startAt)} {e.location && `· ${e.location}`}</p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link href="/volunteer/schedule" className="text-xs text-brand hover:underline mt-3 block">查看完整日程 →</Link>
-          </CardContent>
-        </Card>
-      </div>
-
+      {/* 帳號狀態（最上方） */}
       <div className="mb-8">
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-500">帳號狀態：</span>
@@ -79,6 +53,22 @@ export default async function VolunteerDashboard() {
             報名已確認！請至「報名和航班」填寫您的航班資訊，完成後即可確認出發。
           </p>
         )}
+      </div>
+
+      {/* 重要通知 + 近期活動（通知略寬） */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
+        {/* Announcements（佔 3/5） */}
+        <div className="lg:col-span-3">
+          <AnnouncementsCard announcements={announcements.map(a => ({ id: a.id, title: a.title, content: a.content, imageUrls: a.imageUrls, imageCaptions: a.imageCaptions, publishedAt: a.publishedAt.toISOString(), audience: a.audience, mission: a.mission }))} />
+        </div>
+
+        {/* Upcoming events（佔 2/5） */}
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle>近期活動</CardTitle></CardHeader>
+          <CardContent>
+            <UpcomingEvents events={events.map(e => ({ id: e.id, title: e.title, startAt: e.startAt.toISOString(), endAt: e.endAt.toISOString(), location: e.location, description: e.description }))} />
+          </CardContent>
+        </Card>
       </div>
 
       {/* Info completeness */}

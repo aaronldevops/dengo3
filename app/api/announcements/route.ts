@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getAccess, requireAccess } from "@/lib/access";
 
 export async function GET() {
-  const session = await auth();
-  const isAdmin = session?.user && ["ADMIN", "COORDINATOR"].includes(session.user.role as string);
+  const a = await getAccess();
+  const isAdmin = a.isAdmin || a.permissions.includes("announcements");
 
   const items = await prisma.announcement.findMany({
     where: isAdmin ? {} : { isPublic: true },
@@ -25,9 +26,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "COORDINATOR")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await requireAccess("announcements"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json();
   const { title, content, imageUrls, imageCaptions, audience, recipientIds, missionId, isPublic } = body;
@@ -49,10 +49,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "COORDINATOR")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  if (!(await requireAccess("announcements"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id, title, content, imageUrls, imageCaptions, audience, recipientIds, missionId, isPublic } = await req.json();
   const item = await prisma.announcement.update({
@@ -74,10 +71,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "COORDINATOR")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  if (!(await requireAccess("announcements"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await req.json();
   await prisma.announcement.delete({ where: { id } });

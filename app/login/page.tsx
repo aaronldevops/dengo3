@@ -84,12 +84,16 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-start sm:items-center justify-center bg-gray-50 px-4 pt-10 sm:pt-0">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <img src="/dengo-gold.png" alt="Logo" className="h-16 w-auto mx-auto mb-4" />
-          <p className="text-2xl font-bold mt-1" style={{ color: '#C0A163' }}>Dengo volunteers</p>
+        <div className="text-center mb-4 sm:mb-8">
+          <img src="/dengo-gold.png" alt="Logo" className="h-12 sm:h-14 w-auto mx-auto mb-3 sm:mb-4" />
+          <img src="/dengo-wording.png" alt="Dengo" className="h-5 sm:h-6 w-auto mx-auto mb-2" />
+          <p className="text-xl sm:text-2xl font-bold mt-1" style={{ color: '#C0A163' }}>Dentist can go anywhere</p>
         </div>
+        <p className="text-center mb-4">
+          <Link href="/privacy" className="text-xs text-gray-400 hover:text-gray-600 underline underline-offset-2">隱私權保護聲明</Link>
+        </p>
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>

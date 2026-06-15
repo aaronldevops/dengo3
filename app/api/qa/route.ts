@@ -34,7 +34,8 @@ export async function GET(req: Request) {
       },
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json(items);
+    // 標記哪些是本人發起的（可編輯/刪除）
+    return NextResponse.json(items.map(i => ({ ...i, mine: i.askerId === session.user.id })));
   }
 
   const items = await prisma.qA.findMany({
@@ -66,21 +67,65 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "COORDINATOR")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const isAdmin = ["ADMIN", "COORDINATOR"].includes(session.user.role as string);
+
+  const body = await req.json();
+  const { id } = body;
+  const qa = await prisma.qA.findUnique({ where: { id } });
+  if (!qa) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  // 管理員回覆
+  if (body.answer !== undefined) {
+    if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const item = await prisma.qA.update({
+      where: { id },
+      data: {
+        answer: body.answer,
+        answeredById: session.user.id,
+        answeredAt: new Date(),
+        isPublic: body.isPublic ?? false,
+        answerImageUrls: body.answerImageUrls ?? [],
+        answerImageCaptions: body.answerImageCaptions ?? [],
+      },
+    });
+    return NextResponse.json(item);
   }
 
-  const { id, answer, isPublic, answerImageUrls, answerImageCaptions } = await req.json();
+  // 提問者（或管理員）編輯提問內容
+  if (!isAdmin && qa.askerId !== session.user.id) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  // 已回覆的提問，志工不可再修改
+  if (!isAdmin && qa.answer) {
+    return NextResponse.json({ error: "已回覆的提問無法修改" }, { status: 403 });
+  }
   const item = await prisma.qA.update({
     where: { id },
     data: {
-      answer,
-      answeredById: session.user.id,
-      answeredAt: new Date(),
-      isPublic: isPublic ?? false,
-      answerImageUrls: answerImageUrls ?? [],
-      answerImageCaptions: answerImageCaptions ?? [],
+      ...(body.question !== undefined && { question: body.question }),
+      ...(body.subject !== undefined && { subject: body.subject?.trim() || "全活動" }),
+      ...(body.questionImageUrls !== undefined && { questionImageUrls: body.questionImageUrls }),
+      ...(body.questionImageCaptions !== undefined && { questionImageCaptions: body.questionImageCaptions }),
     },
   });
   return NextResponse.json(item);
+}
+
+export async function DELETE(req: Request) {
+  const session = await auth();
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const isAdmin = ["ADMIN", "COORDINATOR"].includes(session.user.role as string);
+  const { id } = await req.json();
+  const qa = await prisma.qA.findUnique({ where: { id } });
+  if (!qa) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isAdmin && qa.askerId !== session.user.id) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  // 已回覆的提問，志工不可刪除
+  if (!isAdmin && qa.answer) {
+    return NextResponse.json({ error: "已回覆的提問無法刪除" }, { status: 403 });
+  }
+  await prisma.qA.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
 }

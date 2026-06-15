@@ -42,3 +42,6 @@ next-env.d.ts
 
 /app/generated/prisma
 public/uploads/
+
+# local Claude Code state (memory, plans, transcripts)
+/.claude/

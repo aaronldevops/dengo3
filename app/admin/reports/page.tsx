@@ -43,7 +43,7 @@ export default function ReportsPage() {
   const tabs = [
     { key: "volunteers", label: "志工統計" },
     { key: "rooms", label: "住宿統計" },
-    { key: "equipment", label: "器材統計" },
+    { key: "equipment", label: "庫存統計" },
     { key: "pickups", label: "接送統計" },
   ];
 
@@ -61,7 +61,7 @@ export default function ReportsPage() {
           {missions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
         {activeTab === "equipment" && selectedMission && (
-          <span className="text-xs text-gray-400">（器材為共用，不分活動）</span>
+          <span className="text-xs text-gray-400">（庫存為共用，不分活動）</span>
         )}
       </div>
 
@@ -87,7 +87,7 @@ export default function ReportsPage() {
         <RoomReport data={data as unknown as { roomNumber: string; capacity: number; occupied: number; building: string | null; type: string; occupants: unknown[] }[]} />
       )}
       {!loading && data && activeTab === "equipment" && (
-        <EquipmentReport data={data as unknown as { name: string; category: string; total: number; available: number; checkedOut: number }[]} />
+        <EquipmentReport data={data as unknown as { category: string; count: number }[]} />
       )}
       {!loading && data && activeTab === "pickups" && (
         <PickupReport data={data as unknown as { volunteer: string; flight: string; airline: string; airport: string; scheduledAt: string; status: string; driver: string | null }[]} />
@@ -174,23 +174,23 @@ function RoomReport({ data }: { data: { roomNumber: string; capacity: number; oc
   );
 }
 
-function EquipmentReport({ data }: { data: { name: string; category: string; total: number; available: number; checkedOut: number }[] }) {
+function EquipmentReport({ data }: { data: { category: string; count: number }[] }) {
+  const total = data.reduce((s, d) => s + d.count, 0);
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button size="sm" variant="outline" onClick={() => downloadCSV(data, "equipment.csv")}><Download className="w-4 h-4 mr-1.5" />匯出 CSV</Button>
+      <div className="flex items-center justify-between">
+        <span className="text-sm text-gray-500">庫存品項共 {total} 項</span>
+        <Button size="sm" variant="outline" onClick={() => downloadCSV(data, "inventory.csv")}><Download className="w-4 h-4 mr-1.5" />匯出 CSV</Button>
       </div>
       <Card>
-        <CardHeader><CardTitle>器材借用狀況</CardTitle></CardHeader>
+        <CardHeader><CardTitle>各類別品項數</CardTitle></CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={data} layout="vertical">
-              <XAxis type="number" tick={{ fontSize: 11 }} />
-              <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11 }} />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="category" width={120} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Legend />
-              <Bar dataKey="available" name="可用" fill="#10b981" radius={[0, 4, 4, 0]} stackId="a" />
-              <Bar dataKey="checkedOut" name="借出中" fill="#f59e0b" radius={[0, 4, 4, 0]} stackId="a" />
+              <Bar dataKey="count" name="品項數" fill="#C0A163" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>

@@ -10,13 +10,13 @@ export default async function VolunteerLayout({ children }: { children: React.Re
 
   const me = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { englishNickname: true },
+    select: { englishNickname: true, permissions: true },
   });
   const displayName = me?.englishNickname || session.user.name || session.user.email || "";
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
-      <VolunteerNav userName={displayName} />
+      <VolunteerNav userName={displayName} permissions={me?.permissions ?? []} />
       <main className="flex-1 overflow-y-auto pt-14 pb-20 md:pt-0 md:pb-0">{children}</main>
     </div>
   );

@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnnouncementCarousel } from "@/components/announcement-carousel";
+import { fmtDate } from "@/lib/utils";
 
 interface Announcement {
   id: string;
@@ -92,21 +93,6 @@ export function AnnouncementsCard({ announcements }: { announcements: Announceme
               </span>
             </button>
           </div>
-          {tab === "public" && currentMission && (
-            <div className="flex items-center gap-1 min-w-0">
-              {missions.length > 1 && (
-                <button type="button" onClick={() => switchMission(-1)} className="p-1 text-gray-400 hover:text-gray-700">
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-              )}
-              <span className="text-sm font-medium truncate" style={{ color: '#A8894E' }}>{currentMission.name}</span>
-              {missions.length > 1 && (
-                <button type="button" onClick={() => switchMission(1)} className="p-1 text-gray-400 hover:text-gray-700">
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          )}
         </div>
         {/* 公告 / 個人 活頁 */}
         <div className="flex gap-1 border-b border-gray-200 mt-3">
@@ -128,53 +114,66 @@ export function AnnouncementsCard({ announcements }: { announcements: Announceme
       <CardContent>
         {count === 0 ? (
           <p className="text-sm text-gray-400">暫無公告</p>
-        ) : (
-          <>
-            <div className="overflow-hidden" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-              <div
-                className="flex transition-transform duration-300 ease-out"
-                style={{ transform: `translateX(-${safeIndex * 100}%)` }}
-              >
-                {list.map(a => (
-                  <div key={a.id} className="w-full flex-shrink-0">
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-lg font-medium text-gray-800">{a.title}</p>
-                        <p className="text-base text-gray-500 mt-0.5 whitespace-pre-wrap">{a.content}</p>
-                        <p className="text-xs text-gray-400 mt-2">發佈於 {new Date(a.publishedAt).toLocaleDateString("zh-TW")}</p>
-                      </div>
-                      {a.imageUrls?.length > 0 && (
-                        <div className="w-full sm:w-1/3 flex-shrink-0">
-                          <AnnouncementCarousel
-                            images={a.imageUrls}
-                            captions={a.imageCaptions}
-                            alt={a.title}
-                            onImageClick={(url, caption) => setLightbox({ url, caption })}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
+        ) : (() => {
+          const a = list[safeIndex];
+          const Dots = (
+            <div className="flex justify-center gap-2">
+              {list.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  className={`w-2.5 h-2.5 rounded-full transition-colors ${i === safeIndex ? "bg-gray-800" : "bg-gray-300 hover:bg-gray-500"}`}
+                  aria-label={`第 ${i + 1} 則公告`}
+                />
+              ))}
             </div>
+          );
+          const missionLabel = a.audience === "INDIVIDUAL" ? "個人" : (a.mission?.name || "全部");
+          return (
+            <>
+              {/* 上方圓點（僅手機顯示） */}
+              {count > 1 && <div className="mb-3 sm:hidden">{Dots}</div>}
 
-            {/* 多則公告切換圓點 */}
-            {count > 1 && (
-              <div className="flex justify-center gap-2 mt-4">
-                {list.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setIndex(i)}
-                    className={`w-2.5 h-2.5 rounded-full transition-colors ${i === safeIndex ? "bg-gray-800" : "bg-gray-300 hover:bg-gray-500"}`}
-                    aria-label={`第 ${i + 1} 則公告`}
-                  />
-                ))}
+              <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-lg font-medium text-gray-800">{a.title}</p>
+                    <p className="text-base text-gray-500 mt-0.5 whitespace-pre-wrap">{a.content}</p>
+                    <p className="text-xs text-gray-400 mt-2">發佈於 {fmtDate(a.publishedAt)}</p>
+                  </div>
+                  {a.imageUrls?.length > 0 && (
+                    <div className="w-full sm:w-1/3 flex-shrink-0">
+                      <AnnouncementCarousel
+                        images={a.imageUrls}
+                        captions={a.imageCaptions}
+                        alt={a.title}
+                        onImageClick={(url, caption) => setLightbox({ url, caption })}
+                      />
+                    </div>
+                  )}
+                </div>
+                {/* 所屬活動：卡片最底部，名稱兩側箭頭切換活動 */}
+                <div className="flex items-center justify-center gap-1 mt-3 pt-3 border-t border-gray-100">
+                  {tab === "public" && missions.length > 1 && (
+                    <button type="button" onClick={() => switchMission(-1)} className="p-1 text-gray-400 hover:text-gray-700">
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                  )}
+                  <span className="text-sm font-medium" style={{ color: "#A8894E" }}>{missionLabel}</span>
+                  {tab === "public" && missions.length > 1 && (
+                    <button type="button" onClick={() => switchMission(1)} className="p-1 text-gray-400 hover:text-gray-700">
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
-          </>
-        )}
+
+              {/* 下方圓點 */}
+              {count > 1 && <div className="mt-4">{Dots}</div>}
+            </>
+          );
+        })()}
       </CardContent>
 
       {/* Lightbox */}

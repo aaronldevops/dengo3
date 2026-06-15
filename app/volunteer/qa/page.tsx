@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { MessageCircle, CheckCircle, Plus, ImagePlus } from "lucide-react";
+import { MessageCircle, CheckCircle, Plus, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { MultiImageUploader } from "@/components/multi-image-uploader";
 import { StatusMessage } from "@/components/ui/status-message";
 
@@ -24,6 +24,7 @@ interface QA {
   answeredBy: { name: string } | null;
   answeredAt: string | null;
   mission: { id: string; name: string } | null;
+  mine?: boolean;
 }
 
 interface Mission { id: string; name: string }
@@ -57,6 +58,24 @@ export default function QAPage() {
   const [msg, setMsg] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showImages, setShowImages] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editFields, setEditFields] = useState({ subject: "", question: "" });
+
+  function startEdit(q: QA) {
+    setEditId(q.id);
+    setEditFields({ subject: q.subject, question: q.question });
+  }
+  async function saveEdit() {
+    if (!editId) return;
+    await fetch("/api/qa", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editId, subject: editFields.subject, question: editFields.question }) });
+    setEditId(null);
+    load();
+  }
+  async function delQuestion(id: string) {
+    if (!confirm("確定刪除這則提問？")) return;
+    await fetch("/api/qa", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    load();
+  }
 
   const load = useCallback(async () => {
     const [qaRes, profileRes] = await Promise.all([
@@ -215,17 +234,36 @@ export default function QAPage() {
             <Card key={q.id}>
               <CardContent className="py-4">
                 <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <Badge variant="info">{q.subject}</Badge>
                       {q.mission && <span className="text-xs text-gray-400">{q.mission.name}</span>}
                     </div>
-                    <p className="text-sm font-medium text-gray-900">Q: {q.question}</p>
-                    <ImageThumbs urls={q.questionImageUrls} captions={q.questionImageCaptions} />
+                    {editId === q.id ? (
+                      <div className="space-y-2">
+                        <Input value={editFields.subject} onChange={e => setEditFields(p => ({ ...p, subject: e.target.value }))} placeholder="主題" />
+                        <Textarea rows={3} value={editFields.question} onChange={e => setEditFields(p => ({ ...p, question: e.target.value }))} placeholder="問題內容" />
+                        <div className="flex gap-2">
+                          <Button size="sm" onClick={saveEdit} disabled={!editFields.question.trim()}>儲存</Button>
+                          <Button size="sm" variant="outline" onClick={() => setEditId(null)}>取消</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-sm font-medium text-gray-900">Q: {q.question}</p>
+                        <ImageThumbs urls={q.questionImageUrls} captions={q.questionImageCaptions} />
+                      </>
+                    )}
                   </div>
-                  <div className="flex gap-1.5 flex-shrink-0">
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
                     {q.isPublic && <Badge variant="success">公開</Badge>}
                     {q.answer ? <Badge variant="success"><CheckCircle className="w-3 h-3 mr-0.5" />已回覆</Badge> : <Badge variant="warning">待回覆</Badge>}
+                    {q.mine && !q.answer && editId !== q.id && (
+                      <>
+                        <button onClick={() => startEdit(q)} title="編輯" className="p-1 text-gray-400 hover:text-brand"><Pencil className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => delQuestion(q.id)} title="刪除" className="p-1 text-gray-400 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </>
+                    )}
                   </div>
                 </div>
                 {q.answer && (

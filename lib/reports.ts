@@ -50,17 +50,13 @@ export async function getRoomOccupancy(missionId?: string) {
 }
 
 export async function getEquipmentUsage() {
-  const items = await prisma.equipment.findMany({
-    include: { assigns: { where: { returnedAt: null } } },
-    orderBy: { category: "asc" },
+  const grouped = await prisma.inventoryItem.groupBy({
+    by: ["category"],
+    _count: true,
   });
-  return items.map((e) => ({
-    name: e.name,
-    category: e.category,
-    total: e.totalQty,
-    available: e.availableQty,
-    checkedOut: e.assigns.length,
-  }));
+  return grouped
+    .map((g) => ({ category: g.category ?? "未分類", count: g._count }))
+    .sort((a, b) => b.count - a.count);
 }
 
 export async function getPickupSchedule(missionId?: string) {

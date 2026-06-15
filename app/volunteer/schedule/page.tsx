@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { fmt } from "@/lib/utils";
-import { MapPin, Clock, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { MapPin, Clock, ChevronLeft, ChevronRight, Pencil, HelpCircle, ArrowLeft } from "lucide-react";
+import { StatusMessage } from "@/components/ui/status-message";
 import { WeekCalendar } from "@/components/volunteer/week-calendar";
 import { DayCalendar } from "@/components/volunteer/day-calendar";
 import { DatePopover } from "@/components/ui/date-popover";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
 import { Modal } from "@/components/ui/modal";
 import { startOfWeek, addDays } from "@/lib/cal";
+import { useDayCount } from "@/components/ui/use-day-count";
 
 interface CalEvent {
   id: string;
@@ -23,7 +25,21 @@ interface CalEvent {
   location: string | null;
   type: string;
   audience?: string;
+  mission?: { id: string; name: string } | null;
 }
+
+interface QAItem {
+  id: string;
+  subject: string;
+  question: string;
+  answer: string | null;
+  questionImageUrls?: string[];
+  answerImageUrls?: string[];
+  createdAt: string;
+  answeredBy?: { name: string } | null;
+}
+
+const ANSWER_COLOR = "lab(40 2.33 -16.09)";
 
 const typeVariant: Record<string, "default" | "info" | "warning" | "success" | "danger"> = {
   General: "default", Training: "info", Meeting: "warning", Activity: "success", Ceremony: "danger",
@@ -43,6 +59,56 @@ export default function SchedulePage() {
   const [showPersonal, setShowPersonal] = useState(true);
   const [editEvent, setEditEvent] = useState<CalEvent | null>(null);
   const [editForm, setEditForm] = useState({ title: "", startAt: "", endAt: "", location: "", description: "" });
+  const [questionMode, setQuestionMode] = useState(false);
+  const [qForm, setQForm] = useState({ subject: "", question: "" });
+  const [qSubmitting, setQSubmitting] = useState(false);
+  const [qMsg, setQMsg] = useState("");
+  const [qaList, setQaList] = useState<QAItem[]>([]);
+  const [defaultMissionId, setDefaultMissionId] = useState<string | null>(null);
+  const [viewQa, setViewQa] = useState(false);   // 瀏覽此事件問答模式
+  const [qaIdx, setQaIdx] = useState(0);
+  const dayCount = useDayCount();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
+  async function refreshQa() {
+    const res = await fetch("/api/qa");
+    if (!res.ok) return;
+    setQaList(await res.json());
+  }
+
+  const qaCounts: Record<string, number> = {};
+  for (const q of qaList) qaCounts[q.subject] = (qaCounts[q.subject] || 0) + 1;
+  const eventQa = selected ? qaList.filter(q => q.subject === selected.title) : [];
+
+  function openQuestion(e: CalEvent) {
+    setQForm({ subject: e.title, question: "我對於這個行程有疑問" });
+    setQMsg("");
+    setQuestionMode(true);
+  }
+
+  function openViewQa() {
+    setQaIdx(0);
+    setViewQa(true);
+  }
+
+  async function submitQuestion(ev: React.FormEvent) {
+    ev.preventDefault();
+    if (!selected) return;
+    setQSubmitting(true); setQMsg("");
+    const res = await fetch("/api/qa", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subject: qForm.subject, question: qForm.question, missionId: selected.mission?.id || defaultMissionId || null }),
+    });
+    setQSubmitting(false);
+    if (res.ok) {
+      await refreshQa();
+      setQuestionMode(false); // 回到原行程詳情
+    } else {
+      setQMsg("送出失敗");
+    }
+  }
 
   function openEditEvent(e: CalEvent) {
     setEditForm({
@@ -74,13 +140,17 @@ export default function SchedulePage() {
 
   useEffect(() => {
     fetch("/api/events").then(r => r.json()).then(setEvents).catch(() => {});
+    refreshQa();
   }, []);
 
   // 取得志工服務期（報名航班的預計入境/出境日期，缺則用希望出發/返程日期）
   useEffect(() => {
     fetch("/api/profile").then(r => r.json()).then(data => {
       const flights = (data.flights || []) as { direction: string; scheduledAt: string }[];
-      const regs = (data.missionRegistrations || []) as { preferredDeparture: string | null; preferredReturn: string | null }[];
+      const regs = (data.missionRegistrations || []) as { preferredDeparture: string | null; preferredReturn: string | null; joinedAt?: string; mission?: { id: string } }[];
+      // 最新報名活動（提問無所屬活動時的預設歸屬）
+      const sortedRegs = [...regs].sort((a, b) => new Date(b.joinedAt || 0).getTime() - new Date(a.joinedAt || 0).getTime());
+      setDefaultMissionId(sortedRegs.find(r => r.mission)?.mission?.id ?? null);
       const inbound = flights.filter(f => f.direction === "INBOUND").map(f => f.scheduledAt.slice(0, 10)).sort();
       const outbound = flights.filter(f => f.direction === "OUTBOUND").map(f => f.scheduledAt.slice(0, 10)).sort();
       const prefDep = regs.map(r => r.preferredDeparture).filter(Boolean).map(s => s!.slice(0, 10)).sort();
@@ -140,7 +210,7 @@ export default function SchedulePage() {
     }
   }, [events]);
 
-  const weekEnd = addDays(weekStart, 6);
+  const weekEnd = addDays(weekStart, dayCount - 1);
 
   // 個人關閉時隱藏個人行程
   const visibleCalEvents = showPersonal ? events : events.filter(e => e.audience !== "INDIVIDUAL");
@@ -152,18 +222,21 @@ export default function SchedulePage() {
     return acc;
   }, {});
 
+  // 行事曆以「今天」為初始狀態，伺服器(UTC)與瀏覽器(本地)時間可能不同 → 掛載後才渲染，避免水合不符
+  if (!mounted) return <div className="py-4 pl-2 pr-4 sm:py-6 sm:pl-3 sm:pr-6 max-w-6xl min-h-[400px]" />;
+
   return (
     <div className="py-4 pl-2 pr-4 sm:py-6 sm:pl-3 sm:pr-6 max-w-6xl">
       <div className="flex flex-wrap items-center gap-2 mb-6">
         {view === "week" && (
           <div className="flex items-center gap-2">
-            <button onClick={() => { setWeekStart(addDays(weekStart, -7)); setQuickTab(null); }} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
+            <button onClick={() => { setWeekStart(addDays(weekStart, -dayCount)); setQuickTab(null); }} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <DatePopover value={weekStart} onChange={d => { setWeekStart(startOfWeek(d)); setQuickTab(null); }}>
+            <DatePopover value={weekStart} onChange={d => { const x = new Date(d); x.setHours(0, 0, 0, 0); setWeekStart(x); setQuickTab(null); }}>
               {weekStart.getMonth() + 1}月{weekStart.getDate()}日 – {weekEnd.getMonth() + 1}月{weekEnd.getDate()}日
             </DatePopover>
-            <button onClick={() => { setWeekStart(addDays(weekStart, 7)); setQuickTab(null); }} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
+            <button onClick={() => { setWeekStart(addDays(weekStart, dayCount)); setQuickTab(null); }} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
               <ChevronRight className="w-4 h-4" />
             </button>
             <button onClick={() => { setWeekStart(startOfWeek(new Date())); setQuickTab(null); }} className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
@@ -201,7 +274,7 @@ export default function SchedulePage() {
           onClick={() => setShowPersonal(v => !v)}
           className="text-xs px-2.5 py-1.5 rounded-lg border hover:bg-gray-50"
           style={showPersonal
-            ? { borderColor: "#0f5f5a", color: "#0f5f5a", backgroundColor: "lab(93 -21.8 -5.72)" }
+            ? { borderColor: "#0f5f5a", color: "#0f5f5a", backgroundColor: "lab(93 -7.04 -1.98)" }
             : { borderColor: "#e5e7eb", color: "#6b7280" }}
           title="顯示/隱藏個人行程"
         >
@@ -219,7 +292,7 @@ export default function SchedulePage() {
           大會
         </button>
         <div className="flex gap-1 bg-gray-100 rounded-lg p-1 ml-auto">
-          {[{ k: "day" as const, l: "日" }, { k: "week" as const, l: "週" }, { k: "list" as const, l: "清單" }].map(t => (
+          {[{ k: "day" as const, l: "日" }, { k: "week" as const, l: dayCount === 7 ? "週" : "四日" }, { k: "list" as const, l: "清單" }].map(t => (
             <button
               key={t.k}
               onClick={() => setView(t.k)}
@@ -235,9 +308,9 @@ export default function SchedulePage() {
       {events.length === 0 ? (
         <div className="text-center py-16 text-gray-400">尚無活動安排</div>
       ) : view === "day" ? (
-        <DayCalendar events={visibleCalEvents} day={day} setDay={setDay} onEventClick={id => setSelected(events.find(e => e.id === id) || null)} />
+        <DayCalendar events={visibleCalEvents} day={day} setDay={setDay} qaCounts={qaCounts} onEventClick={id => { setSelected(events.find(e => e.id === id) || null); setQuestionMode(false); setViewQa(false); }} />
       ) : view === "week" ? (
-        <WeekCalendar events={visibleCalEvents} weekStart={weekStart} setWeekStart={setWeekStart} onEventClick={id => setSelected(events.find(e => e.id === id) || null)} />
+        <WeekCalendar events={visibleCalEvents} weekStart={weekStart} setWeekStart={setWeekStart} qaCounts={qaCounts} onEventClick={id => { setSelected(events.find(e => e.id === id) || null); setQuestionMode(false); setViewQa(false); }} />
       ) : (
         <div className="space-y-8">
           {Object.entries(grouped).map(([dayLabel, dayEvents]) => (
@@ -249,7 +322,7 @@ export default function SchedulePage() {
               </div>
               <div className="space-y-3">
                 {dayEvents.map(e => (
-                  <Card key={e.id}>
+                  <Card key={e.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => { setSelected(e); setQuestionMode(false); setViewQa(false); }}>
                     <CardContent className="py-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1">
@@ -257,7 +330,7 @@ export default function SchedulePage() {
                             <Badge variant={typeVariant[e.type] || "default"} style={e.type === "General" ? { backgroundColor: "lab(61 0.12 -46.08)", color: "#fff" } : undefined}>{typeLabel[e.type] || e.type}</Badge>
                             <h3 className="text-sm font-semibold text-gray-900">{e.title}</h3>
                           </div>
-                          {e.description && <p className="text-sm text-gray-500 mt-1">{e.description}</p>}
+                          {e.description && <p className="text-sm text-gray-500 mt-1 whitespace-pre-wrap">{e.description}</p>}
                           <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
                             <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{fmt(e.startAt)} – {fmt(e.endAt)}</span>
                             {e.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{e.location}</span>}
@@ -275,20 +348,83 @@ export default function SchedulePage() {
 
       {/* 活動詳情浮窗 */}
       {selected && (
-        <Modal open onClose={() => setSelected(null)} title={selected.title}>
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center justify-between">
-              <Badge variant={typeVariant[selected.type] || "default"} style={selected.type === "General" ? { backgroundColor: "lab(61 0.12 -46.08)", color: "#fff" } : undefined}>{typeLabel[selected.type] || selected.type}</Badge>
-              {selected.audience === "INDIVIDUAL" && (
-                <button onClick={() => openEditEvent(selected)} className="flex items-center gap-1 text-sm" style={{ color: "#A8894E" }}>
-                  <Pencil className="w-4 h-4" /> 編輯
-                </button>
-              )}
+        <Modal open onClose={() => { setSelected(null); setQuestionMode(false); setViewQa(false); }} title={questionMode ? "提出問題" : viewQa ? "此行程的提問" : selected.title}>
+          {questionMode ? (
+            <form onSubmit={submitQuestion} className="space-y-3">
+              <button type="button" onClick={() => setQuestionMode(false)} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+                <ArrowLeft className="w-4 h-4" /> 上一頁
+              </button>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1">主題</label>
+                <Input value={qForm.subject} onChange={e => setQForm(p => ({ ...p, subject: e.target.value }))} required />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1">問題內容</label>
+                <Textarea rows={4} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} required />
+              </div>
+              <div className="flex items-center gap-3">
+                <Button type="submit" disabled={qSubmitting || !qForm.question.trim()}>{qSubmitting ? "送出中..." : "送出"}</Button>
+                <StatusMessage message={qMsg} />
+              </div>
+            </form>
+          ) : viewQa ? (
+            <div className="space-y-3 text-sm">
+              <button type="button" onClick={() => setViewQa(false)} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+                <ArrowLeft className="w-4 h-4" /> 上一頁
+              </button>
+              {eventQa.length === 0 ? (
+                <p className="text-center text-gray-400 py-6">此行程尚無提問</p>
+              ) : (() => {
+                const qa = eventQa[Math.min(qaIdx, eventQa.length - 1)];
+                return (
+                  <>
+                    <div className="border border-gray-100 rounded-lg p-3">
+                      <p className="font-medium text-gray-900">Q：{qa.question}</p>
+                      {qa.answer ? (
+                        <p className="mt-2 pl-3 border-l-2" style={{ borderColor: ANSWER_COLOR, color: ANSWER_COLOR }}>A：{qa.answer}{qa.answeredBy ? ` — ${qa.answeredBy.name}` : ""}</p>
+                      ) : (
+                        <p className="mt-2 text-gray-400">尚未回覆</p>
+                      )}
+                      <p className="text-xs text-gray-400 mt-2">{new Date(qa.createdAt).toLocaleDateString("zh-TW")}</p>
+                    </div>
+                    {eventQa.length > 1 && (
+                      <div className="flex justify-center gap-2 pt-1">
+                        {eventQa.map((_, i) => (
+                          <button key={i} type="button" onClick={() => setQaIdx(i)}
+                            className="w-2.5 h-2.5 rounded-full transition-colors"
+                            style={{ backgroundColor: i === Math.min(qaIdx, eventQa.length - 1) ? "#A8894E" : "#d1d5db" }} />
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
-            <p className="flex items-center gap-2 text-gray-700"><Clock className="w-4 h-4 text-gray-400" />{fmt(selected.startAt)} – {fmt(selected.endAt)}</p>
-            {selected.location && <p className="flex items-center gap-2 text-gray-700"><MapPin className="w-4 h-4 text-gray-400" />{selected.location}</p>}
-            {selected.description && <p className="text-gray-600 whitespace-pre-wrap pt-1">{selected.description}</p>}
-          </div>
+          ) : (
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center justify-between">
+                <Badge variant={typeVariant[selected.type] || "default"} style={selected.type === "General" ? { backgroundColor: "lab(61 0.12 -46.08)", color: "#fff" } : undefined}>{typeLabel[selected.type] || selected.type}</Badge>
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center text-sm" style={{ color: "#A8894E" }}>
+                    <button onClick={() => openQuestion(selected)} title="對此行程提出問題" className="flex items-center gap-1 hover:underline">
+                      <HelpCircle className="w-4 h-4" /> 提問
+                    </button>
+                    {qaCounts[selected.title] ? (
+                      <button onClick={openViewQa} title="查看此行程的提問與回覆" className="ml-1 font-bold hover:underline">（{qaCounts[selected.title]}）</button>
+                    ) : null}
+                  </span>
+                  {selected.audience === "INDIVIDUAL" && (
+                    <button onClick={() => openEditEvent(selected)} className="flex items-center gap-1 text-sm" style={{ color: "#A8894E" }}>
+                      <Pencil className="w-4 h-4" /> 編輯
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="flex items-center gap-2 text-gray-700"><Clock className="w-4 h-4 text-gray-400" />{fmt(selected.startAt)} – {fmt(selected.endAt)}</p>
+              {selected.location && <p className="flex items-center gap-2 text-gray-700"><MapPin className="w-4 h-4 text-gray-400" />{selected.location}</p>}
+              {selected.description && <p className="text-gray-600 whitespace-pre-wrap pt-1">{selected.description}</p>}
+            </div>
+          )}
         </Modal>
       )}
 

@@ -54,13 +54,13 @@ model User {
   gender          String?
   role            Role            @default(VOLUNTEER)
   status          VolunteerStatus @default(UNCONFIRMED)
+  permissions     String[]        @default([]) // 志工額外授權：inventory / announcements / volunteers
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   passportInfo         PassportInfo?
   flights              FlightInfo[]
   roomAssignments      RoomAssignment[]
-  equipmentAssigns     EquipmentAssign[]
   groupMembers         GroupMember[]
   askedQuestions       QA[]                  @relation("Asker")
   answeredQuestions    QA[]                  @relation("Answerer")
@@ -152,28 +152,31 @@ model RoomAssignment {
   createdAt DateTime @default(now())
 }
 
-model Equipment {
-  id           String   @id @default(cuid())
-  name         String
-  category     String
-  totalQty     Int      @default(1)
-  availableQty Int      @default(1)
-  notes        String?
-  createdAt    DateTime @default(now())
-
-  assigns EquipmentAssign[]
-}
-
-model EquipmentAssign {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  equipmentId String
-  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
-  assignedAt  DateTime  @default(now())
-  returnedAt  DateTime?
-  condition   String?
-  notes       String?
+model InventoryItem {
+  id            String   @id @default(cuid())
+  category      String?  // 類別
+  nameZh        String   // 醫藥材中文名
+  nameEn        String?  // 醫藥材英文名
+  licenseNo     String?  // 衛署字號
+  spec          String?  // 劑型/規格
+  packUnit      String?  // 包裝單位
+  totalQty      String?  // 總數＋單位
+  thaiQty       String?  // 泰國團數量＋單位
+  fromTaiwanQty String?  // 從台灣攜帶數量
+  manufacturer  String?  // 製造廠名稱
+  doctor        String?  // 登記醫師
+  medicalOrder  String?  // 醫囑(若有)
+  quickMark     String?  // 快速記號
+  expiry        String?  // 保存期限
+  remarks       String?  // 其他備註
+  custodian     String?  @default("台灣樂扶") // 保管
+  shelf         String?  // 架位
+  sponsor       String?  // 贊助人
+  imageUrls     String[]
+  imageCaptions String[]
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model Group {

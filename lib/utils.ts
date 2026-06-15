@@ -5,18 +5,15 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// 時間皆以「牆上時間」儲存於 UTC，顯示時固定用 UTC 時區避免被瀏覽器時區位移
+// 時間皆以「牆上時間」儲存於 UTC。用 UTC 組件手動組字串，確保 SSR 與瀏覽器一致（避免在地化格式造成水合不符）
+const p2 = (n: number) => String(n).padStart(2, "0");
+
 export function fmt(date: string | Date) {
-  return new Date(date).toLocaleString("zh-TW", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
+  const d = new Date(date);
+  return `${d.getUTCFullYear()}/${p2(d.getUTCMonth() + 1)}/${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
 }
 
 export function fmtDate(date: string | Date) {
-  return new Date(date).toLocaleDateString("zh-TW", { timeZone: "UTC" });
+  const d = new Date(date);
+  return `${d.getUTCFullYear()}/${p2(d.getUTCMonth() + 1)}/${p2(d.getUTCDate())}`;
 }

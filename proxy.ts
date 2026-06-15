@@ -1,6 +1,13 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
+// 後台路徑 → 所需權限（授權志工可進入對應頁面）
+const ADMIN_PERM_PATHS: { prefix: string; perm: string }[] = [
+  { prefix: "/admin/inventory", perm: "inventory" },
+  { prefix: "/admin/announcements", perm: "announcements" },
+  { prefix: "/admin/volunteers", perm: "volunteers" },
+];
+
 export default auth((req) => {
   const { pathname } = req.nextUrl;
   const session = req.auth;
@@ -13,8 +20,16 @@ export default auth((req) => {
 
   if (pathname.startsWith("/admin")) {
     const role = session?.user?.role;
-    if (role !== "ADMIN" && role !== "COORDINATOR") {
-      return NextResponse.redirect(new URL("/volunteer/dashboard", req.url));
+    const isAdmin = role === "ADMIN" || role === "COORDINATOR";
+    if (!isAdmin) {
+      // 授權志工：只放行其持有權限對應的後台路徑（樂觀檢查；實際授權由 layout/API 以即時 DB 把關）
+      // 問答管理（/admin/volunteers/qa）為獨立功能，不屬於「志工清單」權限範圍
+      const perms = session?.user?.permissions ?? [];
+      const isVolunteersQa = pathname.startsWith("/admin/volunteers/qa");
+      const allowed = !isVolunteersQa && ADMIN_PERM_PATHS.some(p => pathname.startsWith(p.prefix) && perms.includes(p.perm));
+      if (!allowed) {
+        return NextResponse.redirect(new URL("/volunteer/dashboard", req.url));
+      }
     }
   }
 

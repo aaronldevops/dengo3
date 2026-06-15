@@ -21,15 +21,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user.passwordHash
         );
         if (!valid) return null;
-        return { id: user.id, name: user.name, email: user.email, role: user.role };
+        return { id: user.id, name: user.name, email: user.email, role: user.role, permissions: user.permissions };
       },
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: string }).role;
+        token.permissions = (user as { permissions?: string[] }).permissions ?? [];
+      } else if (trigger === "update" && token.id) {
+        // session().update() 觸發時，重新從 DB 取得最新權限（免重新登入）
+        const fresh = await prisma.user.findUnique({ where: { id: token.id as string }, select: { permissions: true } });
+        if (fresh) token.permissions = fresh.permissions;
       }
       return token;
     },
@@ -37,6 +42,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
+        session.user.permissions = (token.permissions as string[]) ?? [];
       }
       return session;
     },

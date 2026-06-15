@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { Bell } from "lucide-react";
+import { fmtDate } from "@/lib/utils";
 
 interface Notif {
   id: string;
@@ -49,7 +50,7 @@ export function NewNotificationsCard({ notifications }: { notifications: Notif[]
                     <h3 className="text-sm font-semibold text-gray-900">{n.title}</h3>
                   </div>
                   <p className="text-sm text-gray-600 whitespace-pre-wrap">{n.content}</p>
-                  <p className="text-xs text-gray-400 mt-1.5">{new Date(n.publishedAt).toLocaleDateString("zh-TW")}</p>
+                  <p className="text-xs text-gray-400 mt-1.5">{fmtDate(n.publishedAt)}</p>
                 </div>
               ))
             )}

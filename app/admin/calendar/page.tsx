@@ -7,9 +7,14 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Copy, Trash2, Calendar, MapPin, X } from "lucide-react";
+import { Plus, Pencil, Copy, Trash2, Calendar, MapPin, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { fmt } from "@/lib/utils";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
+import { DatePopover } from "@/components/ui/date-popover";
+import { WeekCalendar } from "@/components/volunteer/week-calendar";
+import { DayCalendar } from "@/components/volunteer/day-calendar";
+import { useDayCount } from "@/components/ui/use-day-count";
+import { startOfWeek, addDays } from "@/lib/cal";
 
 interface Recipient { id: string; label: string }
 interface SearchResult { id: string; name: string; englishNickname: string | null; profession: string }
@@ -86,6 +91,11 @@ export default function CalendarPage() {
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [recipientQ, setRecipientQ] = useState("");
   const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
+  const [calView, setCalView] = useState<"list" | "day" | "week">("list");
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [calDay, setCalDay] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
+  const dayCount = useDayCount();
+  const weekEnd = addDays(weekStart, dayCount - 1);
 
   useEffect(() => {
     if (form.audience !== "INDIVIDUAL" || !recipientQ.trim()) { setSuggestions([]); return; }
@@ -183,6 +193,9 @@ export default function CalendarPage() {
     ? events
     : events.filter(e => e.mission?.id === selectedMission || !e.mission);
 
+  const calEvents = visibleEvents.map(e => ({ id: e.id, title: e.title, type: e.type, startAt: e.startAt, endAt: e.endAt, location: e.location, description: e.description, audience: e.audience, mission: e.mission }));
+  const onCalClick = (id: string) => { const ev = events.find(e => e.id === id); if (ev) openEdit(ev); };
+
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -203,6 +216,36 @@ export default function CalendarPage() {
         <Button onClick={openAdd}><Plus className="w-4 h-4" /> 新增行程</Button>
       </div>
 
+      {/* 檢視切換 + 日/週導覽 */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        {calView === "week" && (
+          <div className="flex items-center gap-2">
+            <button onClick={() => setWeekStart(addDays(weekStart, -dayCount))} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"><ChevronLeft className="w-4 h-4" /></button>
+            <DatePopover value={weekStart} onChange={d => { const x = new Date(d); x.setHours(0, 0, 0, 0); setWeekStart(x); }}>{weekStart.getMonth() + 1}月{weekStart.getDate()}日 – {weekEnd.getMonth() + 1}月{weekEnd.getDate()}日</DatePopover>
+            <button onClick={() => setWeekStart(addDays(weekStart, dayCount))} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"><ChevronRight className="w-4 h-4" /></button>
+            <button onClick={() => setWeekStart(startOfWeek(new Date()))} className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">本週</button>
+          </div>
+        )}
+        {calView === "day" && (
+          <div className="flex items-center gap-2">
+            <button onClick={() => setCalDay(addDays(calDay, -1))} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"><ChevronLeft className="w-4 h-4" /></button>
+            <DatePopover value={calDay} onChange={setCalDay}>{calDay.toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric", weekday: "long" })}</DatePopover>
+            <button onClick={() => setCalDay(addDays(calDay, 1))} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"><ChevronRight className="w-4 h-4" /></button>
+            <button onClick={() => { const d = new Date(); d.setHours(0, 0, 0, 0); setCalDay(d); }} className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">今天</button>
+          </div>
+        )}
+        <div className="flex gap-1 bg-gray-100 rounded-lg p-1 ml-auto">
+          {[{ k: "list" as const, l: "列表" }, { k: "day" as const, l: "日" }, { k: "week" as const, l: dayCount === 7 ? "週" : "四日" }].map(t => (
+            <button key={t.k} onClick={() => setCalView(t.k)} className="px-3 py-1.5 rounded-md text-sm font-medium transition-colors" style={calView === t.k ? { backgroundColor: "#fff", color: "#A8894E" } : { color: "#6b7280" }}>{t.l}</button>
+          ))}
+        </div>
+      </div>
+
+      {calView === "day" ? (
+        <DayCalendar events={calEvents} day={calDay} setDay={setCalDay} onEventClick={onCalClick} />
+      ) : calView === "week" ? (
+        <WeekCalendar events={calEvents} weekStart={weekStart} setWeekStart={setWeekStart} onEventClick={onCalClick} />
+      ) : (
       <div className="space-y-3">
         {visibleEvents.length === 0 && <p className="text-center text-gray-400 py-16">尚未建立行程</p>}
         {visibleEvents.map(e => (
@@ -233,6 +276,7 @@ export default function CalendarPage() {
           </Card>
         ))}
       </div>
+      )}
 
       <Modal open={showModal} onClose={() => setShowModal(false)} title={editing ? "編輯行程" : "新增行程"} className="max-w-[38.4rem]">
         <form onSubmit={save} className="space-y-3">

@@ -3,19 +3,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, User, Users, Calendar, MessageCircle, LogOut, ClipboardList } from "lucide-react";
+import { LayoutDashboard, User, Users, Calendar, MessageCircle, LogOut, ClipboardList, BedDouble, Package, Megaphone } from "lucide-react";
 
 const links = [
-  { href: "/volunteer/dashboard", label: "重要訊息", icon: LayoutDashboard },
-  { href: "/volunteer/profile", label: "個人資料", icon: User },
-  { href: "/volunteer/registrations", label: "報名和航班", icon: ClipboardList },
-  { href: "/volunteer/groups", label: "分組名單", icon: Users },
-  { href: "/volunteer/schedule", label: "日程表", icon: Calendar },
-  { href: "/volunteer/qa", label: "問題與建議", icon: MessageCircle },
+  { href: "/volunteer/dashboard", label: "重要訊息", short: "訊息", icon: LayoutDashboard },
+  { href: "/volunteer/profile", label: "個人資料", short: "帳號", icon: User },
+  { href: "/volunteer/registrations", label: "報名和航班", short: "航班", icon: ClipboardList },
+  { href: "/volunteer/groups", label: "分組名單", short: "分組", icon: Users },
+  { href: "/volunteer/rooms", label: "住宿分配", short: "住宿", icon: BedDouble },
+  { href: "/volunteer/schedule", label: "日程表", short: "日程", icon: Calendar },
+  { href: "/volunteer/qa", label: "問題與建議", short: "問答", icon: MessageCircle },
 ];
 
-export function VolunteerNav({ userName }: { userName: string }) {
+// 授權後出現的後台功能
+const adminLinks = [
+  { href: "/admin/inventory", label: "庫存表", short: "庫存", icon: Package, perm: "inventory" },
+  { href: "/admin/announcements", label: "通知發送", short: "通知", icon: Megaphone, perm: "announcements" },
+  { href: "/admin/volunteers", label: "志工清單", short: "志工", icon: Users, perm: "volunteers" },
+];
+
+export function VolunteerNav({ userName, permissions = [] }: { userName: string; permissions?: string[] }) {
   const pathname = usePathname();
+  const granted = adminLinks.filter(l => permissions.includes(l.perm));
 
   return (
     <>
@@ -30,6 +39,20 @@ export function VolunteerNav({ userName }: { userName: string }) {
         </div>
         <nav className="flex-1 px-3 py-4 space-y-1">
           {links.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                pathname === href ? "bg-white/20 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
+              )}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </Link>
+          ))}
+          {granted.length > 0 && <div className="my-2" style={{ borderTop: '1px solid #A8894E' }} />}
+          {granted.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
@@ -77,7 +100,7 @@ export function VolunteerNav({ userName }: { userName: string }) {
         className="md:hidden fixed bottom-0 inset-x-0 z-40 flex"
         style={{ backgroundColor: '#C0A163', paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {links.map(({ href, label, icon: Icon }) => {
+        {[...links, ...granted].map(({ href, short, icon: Icon }) => {
           const active = pathname === href;
           return (
             <Link
@@ -90,7 +113,7 @@ export function VolunteerNav({ userName }: { userName: string }) {
               style={active ? { backgroundColor: 'rgba(255,255,255,0.15)' } : undefined}
             >
               <Icon className="w-5 h-5" />
-              {label}
+              {short}
             </Link>
           );
         })}

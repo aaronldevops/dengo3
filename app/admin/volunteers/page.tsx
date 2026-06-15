@@ -37,6 +37,7 @@ interface Volunteer {
   lineId: string | null;
   gender: string | null;
   status: string;
+  permissions: string[];
   createdAt: string;
   passportInfo: { number: string; nationality: string; expiryDate: string; dateOfBirth: string | null } | null;
   flights: { id: string; flightNumber: string; airline: string; direction: string; scheduledAt: string; airport: string; needsPickup: boolean }[];
@@ -376,7 +377,11 @@ function EditVolunteerModal({ volunteer, onClose, onSaved }: {
     lineId: volunteer.lineId ?? "",
     gender: volunteer.gender ?? "",
     dateOfBirth: volunteer.passportInfo?.dateOfBirth ? volunteer.passportInfo.dateOfBirth.slice(0, 10) : "",
+    permissions: volunteer.permissions ?? [],
   });
+  function togglePerm(p: string) {
+    setUser(u => ({ ...u, permissions: u.permissions.includes(p) ? u.permissions.filter(x => x !== p) : [...u.permissions, p] }));
+  }
   const [regs, setRegs] = useState(volunteer.missionRegistrations.map(r => ({
     ...r,
     profession: r.profession ?? "",
@@ -390,7 +395,7 @@ function EditVolunteerModal({ volunteer, onClose, onSaved }: {
   })));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"personal" | "regs">("personal");
+  const [tab, setTab] = useState<"personal" | "regs" | "perms">("personal");
 
   function setU(field: string, value: string) {
     setUser(u => ({ ...u, [field]: value }));
@@ -453,7 +458,7 @@ function EditVolunteerModal({ volunteer, onClose, onSaved }: {
   return (
     <Modal open onClose={onClose} title={`編輯志工：${volunteer.name}`} className="max-w-2xl">
       <div className="flex gap-1 border-b border-gray-200 mb-4">
-        {[{ k: "personal" as const, l: "個人資料" }, { k: "regs" as const, l: "報名資料" }].map(t => (
+        {[{ k: "personal" as const, l: "個人資料" }, { k: "regs" as const, l: "報名資料" }, { k: "perms" as const, l: "權限" }].map(t => (
           <button
             key={t.k}
             type="button"
@@ -608,6 +613,24 @@ function EditVolunteerModal({ volunteer, onClose, onSaved }: {
             </div>
           </div>
         ))}
+
+        {tab === "perms" && (
+          <div className="space-y-3">
+            <p className="text-sm text-gray-500">勾選後，此志工的頁面左側選單會出現對應的後台功能，點擊即可使用與管理員相同的操作。</p>
+            <div className="space-y-2">
+              {[
+                { perm: "inventory", label: "庫存表" },
+                { perm: "announcements", label: "發送通知" },
+                { perm: "volunteers", label: "志工清單" },
+              ].map(p => (
+                <label key={p.perm} className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer" style={choiceStyle(user.permissions.includes(p.perm))}>
+                  <input type="checkbox" checked={user.permissions.includes(p.perm)} onChange={() => togglePerm(p.perm)} className="accent-[#C0A163]" />
+                  <span className="text-sm font-medium">{p.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex gap-2 pt-4 mt-2 border-t border-gray-100">
