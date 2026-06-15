@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { requireAccess } from "@/lib/access";
 
+// 管理員或具「分組管理」權限的志工皆可變更分組成員
 async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user) return null;
-  if (session.user.role !== "ADMIN" && session.user.role !== "COORDINATOR") return null;
-  return session;
+  return (await requireAccess("groups")) ? true : null;
 }
 
 export async function POST(req: Request) {

@@ -8,6 +8,7 @@ export const ALL_PERMISSIONS = [
   "announcements",   // 發送通知
   "volunteers",      // 志工清單
   "calendar_edit",   // 編輯行程（於志工日程表內新增/編輯行程）
+  "groups",          // 分組管理（於志工分組名單內新增/編輯分組）
 ] as const;
 export type Permission = (typeof ALL_PERMISSIONS)[number];
 
