@@ -75,21 +75,18 @@ async function main() {
     },
   });
 
-  await prisma.room.upsert({
-    where: { roomNumber: "A101" },
-    update: {},
-    create: { roomNumber: "A101", building: "A棟", floor: 1, capacity: 2, type: "Standard" },
-  });
-  await prisma.room.upsert({
-    where: { roomNumber: "A102" },
-    update: {},
-    create: { roomNumber: "A102", building: "A棟", floor: 1, capacity: 4, type: "Dormitory" },
-  });
-  await prisma.room.upsert({
-    where: { roomNumber: "B201" },
-    update: {},
-    create: { roomNumber: "B201", building: "B棟", floor: 2, capacity: 2, type: "Standard" },
-  });
+  // Room model 僅有 id 為唯一鍵；roomNumber 非 unique 且 schema 無 building/floor 欄位，
+  // 原本以 roomNumber 當 upsert where 並寫入 building/floor 會編譯/執行失敗。
+  // 改以 findFirst 守衛保持冪等，欄位對齊現行 schema。
+  const seedRooms = [
+    { roomNumber: "A101", capacity: 2, type: "Standard" },
+    { roomNumber: "A102", capacity: 4, type: "Dormitory" },
+    { roomNumber: "B201", capacity: 2, type: "Standard" },
+  ];
+  for (const room of seedRooms) {
+    const existing = await prisma.room.findFirst({ where: { roomNumber: room.roomNumber } });
+    if (!existing) await prisma.room.create({ data: room });
+  }
 
   console.log("✓ Seed completed");
   console.log("  Admin:       admin@dengo3.com / admin1234");
